@@ -202,6 +202,7 @@ window.listenForData = function() {
                 return dateB - dateA;
             });
         setItem('transactions', window.transactions).catch(err => console.error("Error writing transactions to IndexedDB:", err));
+        if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
         window.renderAll();
         if (loadingOverlay) loadingOverlay.style.display = 'none';
     }, err => window.showError("Không thể tải lịch sử giao dịch: " + err.message)));
@@ -220,6 +221,7 @@ window.listenForData = function() {
         window.products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => a.name.localeCompare(b.name));
         setItem('products', window.products).catch(err => console.error("Error writing products to IndexedDB:", err));
+        if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
         window.renderAll();
         
         const filter = document.getElementById('product-report-filter');
@@ -256,6 +258,7 @@ window.listenForData = function() {
     window.firestoreUnsubscribes.push(window.promotionsCollection.onSnapshot(snapshot => {
         window.promotions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => a.name.localeCompare(b.name));
+        if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
         window.renderPromotions();
     }, err => window.showError("Không thể tải danh sách khuyến mại: " + err.message)));
 };
@@ -352,34 +355,41 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(err => console.warn('[Firestore] Persistence not enabled:', err.code));
 
         // --- Trạng thái đồng bộ (online/offline) ---
-        window.updateSyncStatus = function(online) {
+        window.updateSyncStatus = function(state) {
+            // state: 'synced' | 'cached' (từ cache Firestore, chờ đồng bộ) | 'offline'
             const dot = document.getElementById('sync-status-dot');
             const text = document.getElementById('sync-status-text');
             const pill = document.getElementById('sync-status');
             if (!dot || !text || !pill) return;
-            // Mobile (<640px) chỉ hiện pill khi OFFLINE (cảnh báo quan trọng); online giữ ẩn cho gọn topbar
-            if (online) {
+            const offline = state === 'offline' || !navigator.onLine;
+            // Mobile (<640px) chỉ hiện pill khi cached/offline (cảnh báo quan trọng); synced giữ ẩn cho gọn topbar
+            if (state === 'synced' && navigator.onLine) {
                 pill.classList.add('hidden');
                 pill.classList.remove('flex');
             } else {
                 pill.classList.remove('hidden');
                 pill.classList.add('flex');
             }
-            if (online) {
+            if (offline) {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                text.textContent = 'Offline — lưu trên máy';
+                pill.classList.remove('bg-emerald-500/10', 'text-emerald-600', 'dark:text-emerald-400', 'bg-amber-500/10', 'text-amber-600', 'dark:text-amber-400');
+                pill.classList.add('bg-rose-500/10', 'text-rose-600', 'dark:text-rose-400');
+            } else if (state === 'cached') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+                text.textContent = 'Lưu trên máy — chờ đồng bộ';
+                pill.classList.remove('bg-emerald-500/10', 'text-emerald-600', 'dark:text-emerald-400', 'bg-rose-500/10', 'text-rose-600', 'dark:text-rose-400');
+                pill.classList.add('bg-amber-500/10', 'text-amber-600', 'dark:text-amber-400');
+            } else {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
                 text.textContent = 'Đã đồng bộ';
-                pill.classList.remove('bg-amber-500/10', 'text-amber-600', 'dark:text-amber-400');
+                pill.classList.remove('bg-amber-500/10', 'text-amber-600', 'dark:text-amber-400', 'bg-rose-500/10', 'text-rose-600', 'dark:text-rose-400');
                 pill.classList.add('bg-emerald-500/10', 'text-emerald-600', 'dark:text-emerald-400');
-            } else {
-                dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
-                text.textContent = 'Offline — lưu trên máy';
-                pill.classList.remove('bg-emerald-500/10', 'text-emerald-600', 'dark:text-emerald-400');
-                pill.classList.add('bg-amber-500/10', 'text-amber-600', 'dark:text-amber-400');
             }
         };
-        window.updateSyncStatus(navigator.onLine);
-        window.addEventListener('online', () => window.updateSyncStatus(true));
-        window.addEventListener('offline', () => window.updateSyncStatus(false));
+        window.updateSyncStatus(navigator.onLine ? 'synced' : 'offline');
+        window.addEventListener('online', () => window.updateSyncStatus('synced'));
+        window.addEventListener('offline', () => window.updateSyncStatus('offline'));
 
         window.auth.onAuthStateChanged(user => {
             if (user) {

@@ -1149,9 +1149,17 @@ USER TEXT: "${textInput}"`;
 
         if (jsonText) {
             const parsedData = JSON.parse(jsonText);
-            
+
+            // 4.1: khớp sản phẩm gần đúng (exact → includes) — không tự gán khi không tìm thấy
+            const norm = s => (s || '').toLowerCase().trim();
             if (parsedData.productName && parsedData.type === 'income') {
-                const product = window.products.find(p => p.name === parsedData.productName);
+                const n = norm(parsedData.productName);
+                let product = window.products.find(p => norm(p.name) === n);
+                let confidence = product ? 'high' : 'none';
+                if (!product) {
+                    product = window.products.find(p => norm(p.name).includes(n) || n.includes(norm(p.name)));
+                    if (product) confidence = 'medium';
+                }
                 if (product) {
                     parsedData.productId = product.id;
                     const quantity = parsedData.quantity || 1;
@@ -1162,23 +1170,42 @@ USER TEXT: "${textInput}"`;
                     }
                     if (!parsedData.amount) {
                        parsedData.amount = finalAmount;
+                    } else if (confidence === 'medium' && finalAmount > 0 && Math.abs(parsedData.amount - finalAmount) / finalAmount > 0.15) {
+                        parsedData.aiWarning = `AI khớp gần đúng "${product.name}" — số tiền lệch >15% so với giá niêm yết, hãy kiểm tra.`;
                     }
                     parsedData.description = parsedData.description || `${quantity} ${product.name}`;
+                } else if (parsedData.amount) {
+                    parsedData.aiWarning = `Không tìm thấy "${parsedData.productName}" trong danh mục sản phẩm — kiểm tra lại danh mục/số tiền.`;
                 }
             }
-            
+
+            // 4.1: ghi nhớ trường nào do AI điền (để badge ✨ trong form)
+            parsedData.aiSource = true;
+            parsedData.aiFilled = {
+                amount: parsedData.amount != null && parsedData.amount !== '',
+                category: !!parsedData.category,
+                description: !!parsedData.description,
+                date: !!parsedData.date,
+                customerName: !!parsedData.customerName,
+                customerNote: !!parsedData.customerNote,
+                quantity: parsedData.quantity != null,
+                productName: !!parsedData.productId
+            };
+
             window.closeAiEntryModal();
             if (parsedData.entryType === 'plan') {
                 window.openFormModal('addPlan', parsedData);
             } else {
                 window.openFormModal('addTransaction', parsedData);
             }
+            if (parsedData.aiWarning) window.showToast(parsedData.aiWarning, "error");
         } else {
             throw new Error("Không nhận diện được nội dung hợp lệ.");
         }
     } catch (error) {
         console.error(error);
-        window.showToast(`AI lỗi: ${error.message}`, "error");
+        // 4.1: giữ modal mở + giữ nguyên nội dung để sửa lại, không reset input
+        window.showToast(`AI lỗi: ${error.message} — nội dung vẫn giữ nguyên để thử lại.`, "error");
     } finally {
         if (aiSpinner) aiSpinner.classList.add('hidden');
         if (submitBtn) submitBtn.disabled = false;

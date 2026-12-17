@@ -1,8 +1,8 @@
-importScripts('./js/db.js');
+﻿importScripts('./js/db.js');
 
-const CACHE_NAME = 'sothuchi-v8-cache-v4';
+const CACHE_NAME = 'sothuchi-v8-cache-v5';
 // Đảm bảo đúng phiên bản ?v=8.4 khớp với index.html + đủ 15 module
-const V = '8.4';
+const V = '8.5';
 const ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const ASSETS = [
   './js/pos.js?v=' + V,
   './js/reports.js?v=' + V,
   './js/overview.js?v=' + V,
+  './js/backup.js?v=' + V,
   './js/telegram.js?v=' + V,
   './js/custom-select.js?v=' + V,
   './js/app.js?v=' + V,

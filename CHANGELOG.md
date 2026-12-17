@@ -4,7 +4,30 @@
 
 ---
 
-## [Unreleased] — V8.0
+## [Unreleased] — V8.1
+
+### Phase 4a — 17/12/2026: Backup/Restore + Trạng thái Offline + AI xác nhận từng trường
+
+#### Added — Sao lưu & Khôi phục dữ liệu (4.3)
+- Tab mới **Cài đặt → "Dữ liệu & Sao lưu"**: xuất backup JSON versioned (`schemaVersion: 1`, chứa giao dịch/sản phẩm/kế hoạch/khuyến mại + danh mục tùy chỉnh), **không chứa secrets** (Gemini key, Telegram token, chat)
+- Xuất Excel nhiều sheet (GiaoDich / SanPham / KeHoach / KhuyenMai)
+- Nhập backup JSON: modal chọn **Hợp nhất** (thêm bản ghi thiếu theo ID, bỏ trùng) hoặc **Thay thế toàn bộ** (xóa + ghi, có xác nhận 2 bước nút đỏ); ghi Firestore theo batch 450 ops, kiểm schema trước khi nhận file
+
+#### Added — Trạng thái đồng bộ 3 mức (4.2)
+- Pill trạng thái: **"Đã đồng bộ"** (xanh, fromCache=false) / **"Lưu trên máy — chờ đồng bộ"** (vàng, dữ liệu từ cache Firestore khi offline, SDK tự đồng bộ khi có mạng) / **"Offline — lưu trên máy"** (đỏ)
+- Mobile chỉ hiện pill khi cached/offline (không chiếm chỗ topbar khi mọi thứ ổn)
+
+#### Improved — AI nhập liệu xác nhận (4.1)
+- Form điền sẵn bởi AI hiển thị **banner vàng "Điền sẵn bởi AI"** + nhãn **✨** trên từng trường AI suy đoán — người dùng biết cần soát trường nào
+- Khớp sản phẩm **gần đúng** (exact → chứa chuỗi) thay vì chỉ exact; khi số tiền lệch >15% giá niêm yết hoặc không tìm thấy sản phẩm → cảnh báo toast, không tự gán sai
+- AI parse lỗi → **giữ nguyên nội dung** người dùng đã nhập để thử lại (không còn mất text)
+
+#### Fixed
+- SVG icon Cài đặt bị hỏng path (thiếu tọa độ) — console error "Expected number"
+
+---
+
+## [V8.0] — Phase 3
 
 ### Phase 3g — 17/12/2026: POS + Cài đặt fit 360px + PWA chuẩn app
 

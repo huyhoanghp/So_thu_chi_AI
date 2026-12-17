@@ -131,6 +131,9 @@ window.openFormModal = function(mode, data = {}) {
     if (!formModal || !mainForm) return;
 
     mainForm.reset();
+    // Reset badge AI (4.1) mỗi lần mở form
+    formModal.querySelectorAll('label.ai-filled').forEach(l => l.classList.remove('ai-filled'));
+    document.getElementById('ai-prefill-banner')?.classList.add('hidden');
     if (descriptionInput) descriptionInput.readOnly = false;
     if (productSelect) productSelect.value = '';
     if (importProductSelect) importProductSelect.value = '';
@@ -165,6 +168,19 @@ window.openFormModal = function(mode, data = {}) {
             if (customerNoteInput) customerNoteInput.value = data.customerNote || '';
             if (transactionQuantityInput) transactionQuantityInput.value = data.quantity || 1;
             if (importQuantityInput) importQuantityInput.value = data.quantity || 1;
+            // Đánh dấu các trường AI điền sẵn (4.1)
+            if (data.aiSource && data.aiFilled) {
+                const fieldMap = { amount: 'amount', category: 'category', description: 'description', date: 'date', customerName: 'customerName', customerNote: 'customerNote', quantity: 'transaction-quantity', productName: 'product-select' };
+                let marked = 0;
+                Object.entries(data.aiFilled).forEach(([key, filled]) => {
+                    if (!filled) return;
+                    const targetId = fieldMap[key];
+                    if (!targetId) return;
+                    const label = formModal.querySelector(`label[for="${targetId}"]`);
+                    if (label) { label.classList.add('ai-filled'); marked++; }
+                });
+                if (marked > 0) document.getElementById('ai-prefill-banner')?.classList.remove('hidden');
+            }
             break;
         case 'editPlan':
         case 'editTransaction':

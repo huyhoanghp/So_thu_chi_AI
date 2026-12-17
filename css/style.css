@@ -774,3 +774,8 @@ html, body {
 #app-container {
     overscroll-behavior: contain;
 }
+
+/* AI-prefilled field badge (4.1) - nhan sparkles cho cac truong AI dien */
+label.ai-filled { color: #b45309 !important; }
+label.ai-filled::after { content: ' \2728'; }
+.dark label.ai-filled { color: #fbbf24 !important; }
