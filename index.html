@@ -207,9 +207,9 @@
                         <div id="content-pos" class="flex flex-col lg:flex-row gap-6">
                             <!-- Left: Products Catalog Grid -->
                             <div class="flex-grow bg-white dark:bg-slate-900 p-5 md:p-6 rounded-3xl border border-gray-100 dark:border-slate-800/80 shadow-sm transition-colors duration-300">
-                                <div class="mb-4 flex gap-2">
-                                    <input type="search" id="search-pos-products" placeholder="Tìm kiếm sản phẩm trong quầy..." class="flex-grow min-w-0 px-4 py-2.5 border border-gray-200 dark:border-slate-800 dark:bg-slate-800 dark:text-white rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
-                                    <button id="pos-quick-add-btn" class="bg-brand-600 hover:bg-brand-700 text-white font-semibold px-3 py-2.5 sm:px-4 rounded-2xl shadow-md hover:shadow-lg transition text-sm flex items-center gap-1.5 whitespace-nowrap">
+                                  <div class="mb-4 flex gap-2">
+                                      <input type="search" id="search-pos-products" placeholder="Tìm kiếm sản phẩm trong quầy..." class="flex-1 min-w-0 px-3 sm:px-4 py-2.5 border border-gray-200 dark:border-slate-800 dark:bg-slate-800 dark:text-white rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm" />
+                                      <button id="pos-quick-add-btn" class="shrink-0 bg-brand-600 hover:bg-brand-700 text-white font-semibold px-2.5 sm:px-4 py-2.5 rounded-2xl shadow-md hover:shadow-lg transition text-sm flex items-center gap-1.5 whitespace-nowrap">
                                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>
                                         <span class="hidden sm:inline">Bán nhanh</span><span class="sm:hidden">Nhanh</span>
                                     </button>
@@ -217,7 +217,11 @@
                                 <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 max-h-[60vh] overflow-y-auto pr-1">
                                     <!-- Dynamic product catalog -->
                                 </div>
-                                <p id="pos-empty-state" class="text-center text-slate-500 dark:text-slate-400 py-12 text-sm hidden">Chưa có sản phẩm nào. Vui lòng tạo sản phẩm trước ở tab Sản phẩm.</p>
+                                <div id="pos-empty-state" class="empty-state hidden">
+                                    <svg class="mx-auto h-14 w-14 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+                                    <h3 class="font-bold text-sm text-slate-600 dark:text-slate-300">Chưa có sản phẩm nào</h3>
+                                    <p class="text-xs">Vui lòng tạo sản phẩm trước ở tab Sản phẩm & Kho.</p>
+                                </div>
                             </div>
 
                             <!-- Right: Cart checkout station -->
@@ -272,7 +276,11 @@
                             <div id="plan-list-container" class="max-h-[500px] overflow-y-auto pr-1">
                                 <ul id="plan-list" class="space-y-3"></ul>
                             </div>
-                            <p id="plan-empty-state" class="text-center text-gray-500 py-8 text-sm">Chưa có kế hoạch nào.</p>
+                                <div id="plan-empty-state" class="empty-state">
+                                    <svg class="mx-auto h-14 w-14 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    <h3 class="font-bold text-sm text-slate-600 dark:text-slate-300">Chưa có kế hoạch nào</h3>
+                                    <p class="text-xs">Tạo mục tiêu tiết kiệm hoặc kế hoạch bán hàng đầu tiên.</p>
+                                </div>
                         </div>
 
                         <!-- TAB SẢN PHẨM -->
@@ -287,7 +295,11 @@
                             <div id="product-list-container" class="max-h-[500px] overflow-y-auto pr-1">
                                 <ul id="product-list" class="space-y-3"></ul>
                             </div>
-                            <p id="product-empty-state" class="text-center text-gray-500 py-8 text-sm">Chưa có sản phẩm nào.</p>
+                                <div id="product-empty-state" class="empty-state">
+                                    <svg class="mx-auto h-14 w-14 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                                    <h3 class="font-bold text-sm text-slate-600 dark:text-slate-300">Chưa có sản phẩm nào</h3>
+                                    <p class="text-xs">Thêm sản phẩm để bắt đầu bán hàng và theo dõi kho.</p>
+                                </div>
                         </div>
 
                         <!-- TAB LỊCH SỬ -->
@@ -323,7 +335,11 @@
                             <div id="transaction-list-container" class="max-h-[500px] overflow-y-auto pr-1">
                                 <ul id="transaction-list" class="space-y-3"></ul>
                             </div>
-                            <p id="transaction-empty-state" class="text-center text-gray-500 py-8 text-sm">Chưa có giao dịch nào được ghi nhận.</p>
+                                <div id="transaction-empty-state" class="empty-state">
+                                    <svg class="mx-auto h-14 w-14 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                                    <h3 class="font-bold text-sm text-slate-600 dark:text-slate-300">Chưa có giao dịch nào</h3>
+                                    <p class="text-xs">Ghi nhận lần đầu bằng nút ＋ Thêm giao dịch hoặc nhập nhanh bằng AI.</p>
+                                </div>
                         </div>
                         
                         <!-- TAB KHUYẾN MẠI -->
@@ -338,7 +354,11 @@
                             <div id="promotion-list-container" class="max-h-[500px] overflow-y-auto pr-1">
                                 <ul id="promotion-list" class="space-y-3"></ul>
                             </div>
-                            <p id="promotion-empty-state" class="text-center text-gray-500 py-8 text-sm">Chưa có chương trình khuyến mại.</p>
+                                <div id="promotion-empty-state" class="empty-state">
+                                    <svg class="mx-auto h-14 w-14 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.99 1.99 0 013 12V7a4 4 0 014-4z" /></svg>
+                                    <h3 class="font-bold text-sm text-slate-600 dark:text-slate-300">Chưa có chương trình khuyến mại</h3>
+                                    <p class="text-xs">Tạo khuyến mại để áp dụng nhanh khi bán hàng.</p>
+                                </div>
                         </div>
 
                         <!-- TAB BÁO CÁO -->

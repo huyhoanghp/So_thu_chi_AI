@@ -779,3 +779,6 @@ html, body {
 label.ai-filled { color: #b45309 !important; }
 label.ai-filled::after { content: ' \2728'; }
 .dark label.ai-filled { color: #fbbf24 !important; }
+
+/* empty-state + hidden: dam bao class an (hidden) thang display:flex cua .empty-state */
+.empty-state.hidden { display: none; }

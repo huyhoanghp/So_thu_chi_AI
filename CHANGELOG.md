@@ -6,6 +6,22 @@
 
 ## [Unreleased] — V8.1
 
+### Phase 5 — 17/12/2026: Hoàn thiện + QA + Release
+
+#### Added
+- **README.md** đầy đủ: tính năng, cài đặt local, deploy GH Pages, Firestore rules khuyến nghị, cơ chế cập nhật PWA, backup, cấu trúc, bảo mật
+- Empty-state minh họa SVG cho 5 danh sách (POS/Kế hoạch/Sản phẩm/Giao dịch/Khuyến mại) + fix `.empty-state` đè `.hidden`
+
+#### Fixed
+- POS tràn 2px ở 360px: input search `flex-1` (basis 0) + nút "Nhanh" `shrink-0` + padding gọn hơn
+- SVG icon Cài đặt hỏng path (thiếu tọa độ)
+
+#### QA — regression tự động (Playwright, Edge headless)
+- Fit 360px: 0 overflow toàn app (trước: 2px ở POS)
+- Perf: DOM ~1.082 nodes → 2.451 sau khi duyệt tất cả tab; FPS scroll POS 61; tab switch nhanh nhất 59ms / chậm nhất 425ms (overview lần đầu)
+- Backup/AI/sync-status/empty-state: smoke4 pass toàn bộ
+- Quyết định: **bỏ icon sprite** (~40 khối lặp) — HTML tĩnh + SW precache, không có lợi ích tải; rủi ro regression cao hơn giá trị
+
 ### Phase 4c — 17/12/2026: Nút kiểm tra cập nhật + luồng SW chuẩn
 
 #### Added — Kiểm tra cập nhật chủ động
