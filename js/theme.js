@@ -189,4 +189,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // --- Close Topmost Visible Modal on Escape (a11y) ---
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const openModal = modalMappings
+            .map(m => document.getElementById(m.id))
+            .find(el => el && !el.classList.contains('hidden'));
+        if (openModal) {
+            const mapping = modalMappings.find(m => m.id === openModal.id);
+            mapping?.closeFn();
+        }
+    });
 });

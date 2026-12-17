@@ -1,11 +1,11 @@
 {
-  "name": "Sổ Thu Chi Pro V7",
+  "name": "Sổ Thu Chi Pro V8",
   "short_name": "Sổ Thu Chi",
   "description": "Quản lý bán hàng thông minh tích hợp trạm POS chuyên nghiệp và trợ lý phân tích AI.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
-  "theme_color": "#7c3aed",
+  "theme_color": "#0284c7",
   "orientation": "portrait",
   "icons": [
     {

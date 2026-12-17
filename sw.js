@@ -1,11 +1,12 @@
 importScripts('./js/db.js');
 
 const CACHE_NAME = 'sothuchi-v8-cache-v1';
-// Đảm bảo đúng phiên bản ?v=8.0 khớp với index.html + đủ 14 module (bổ sung telegram.js, custom-select.js)
+// Đảm bảo đúng phiên bản ?v=8.1 khớp với index.html + đủ 14 module (bổ sung telegram.js, custom-select.js)
 const V = '8.1';
 const ASSETS = [
   './',
   './index.html',
+  './css/framework.css',
   './css/style.css',
   './js/config.js?v=' + V,
   './js/db.js?v=' + V,
@@ -61,7 +62,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
 
-  // Cache-First for static third-party CDNs (e.g. SheetJS, Tailwind, Firebase, ChartJS, Fonts)
+  // Cache-First for static third-party CDNs (e.g. SheetJS, Firebase, ChartJS, Fonts)
   if (url.origin !== self.location.origin) {
     e.respondWith(
       caches.match(e.request).then(response => {

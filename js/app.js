@@ -384,7 +384,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const reportRangeEl = document.getElementById('report-range');
     if (reportRangeEl) reportRangeEl.value = 'week';
     window.initTheme();
-    window.switchTab('pos'); // Start in the Bán hàng tab
+    window.switchTab('dashboard'); // Start in the Tổng quan tab (D6)
+
+    // Pause decorative animations when tab is hidden (hiệu năng mobile)
+    document.addEventListener('visibilitychange', () => {
+        document.body.classList.toggle('animations-paused', document.hidden);
+    });
 
     // Register Service Worker for PWA and handle automatic updates
     if ('serviceWorker' in navigator) {

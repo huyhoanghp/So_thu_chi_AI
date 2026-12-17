@@ -451,7 +451,7 @@ header,
 /* --- CUSTOM MULTIPLE PRODUCT SELECTOR STYLING --- */
 .custom-multiselect-grid {
     display: grid;
-    grid-template-cols: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: 10px;
     max-height: 250px;
     overflow-y: auto;
@@ -736,4 +736,21 @@ header,
 .dark .settings-tab-btn-inactive:hover {
     color: #bae6fd !important;
     background: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* --- TYPE RADIO SELECTOR (form modal, chuyển từ <style> inline trong index.html) --- */
+input[name="type"]:checked + span {
+    background-color: white;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    border-radius: 12px;
+}
+.dark input[name="type"]:checked + span {
+    background-color: #1e293b;
+    color: white;
+}
+
+/* --- Hiệu năng: tạm dừng animation trang trí khi tab ẩn --- */
+body.animations-paused .blur-blob,
+body.animations-paused .blur-blob-2 {
+    animation-play-state: paused;
 }

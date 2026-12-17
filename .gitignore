@@ -27,3 +27,7 @@ node_modules/
 dist/
 build/
 .env
+
+# Dev artifacts (generator working files)
+/_class_inventory.json
+/_unresolved.txt

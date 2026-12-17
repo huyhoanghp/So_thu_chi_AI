@@ -6,6 +6,27 @@
 
 ## [Unreleased] — V8.0
 
+### Phase 3a — 17/12/2026: Design system thuần thay Tailwind CDN + a11y nền
+
+#### Added
+- `css/framework.css` (~2.000 dòng): design tokens (:root + .dark), reset lite, keyframes, **688 utility rules sinh tự động** từ audit 700+ class dùng thật (script generator, 0 unresolved) — thay thế Tailwind CDN runtime, chạy được `file://`
+- Components/a11y layer: `:focus-visible` ring, `.skeleton`, `.empty-state`, iOS safe-area (`.pwa-safe-bottom`), `prefers-reduced-motion`, `color-scheme` dark
+- `role="dialog" aria-modal="true"` cho 8 modal + `aria-labelledby` cho 3 modal có tiêu đề
+- Esc đóng modal hiển thị trên cùng (tái dùng modal mapping của theme.js)
+- Tạm dừng animation trang trí khi tab ẩn (`visibilitychange` + `.animations-paused`)
+
+#### Changed
+- **Gỡ Tailwind CDN runtime + config inline + `<style>` radio trong body** (index.html); rule radio chuyển vào style.css
+- 18 class "ghost" (gray-150/250/550, slate-350…750, rose-450/850, brand-850, teal-500, blue-600, violet, red-50, h-4.5…) được định nghĩa giá trị gần đúng trong generator — không phải sửa HTML/JS
+- Blob trang trí giảm 4 → 2 (hiệu năng mobile, giữ glass identity)
+- Bottom nav mobile có safe-area iOS (`env(safe-area-inset-bottom)`)
+- Version đồng bộ "V8": title, h1 login, manifest (`name`, `theme_color` #0284c7); SW precache thêm framework.css
+- Sửa typo `grid-template-cols` → `grid-template-columns` (style.css — grid multi-select POS từng bị vỡ)
+
+#### Notes
+- Zero-regression: HTML/JS giữ nguyên class Tailwind; framework.css sinh đúng tập đó; style.css giữ nguyên glass overrides
+- Smoke test Playwright (Edge headless, 414×896): utilities render đúng (flex, text-sm, rounded-3xl, gradient, space-y, dark mode rgb(7,13,25))
+
 ### Phase 2 — 17/12/2026: P0 Bảo mật & AI an toàn
 
 #### Added
