@@ -214,6 +214,7 @@ window.listenForData = function() {
                 const dateA = a.createdAt ? window.parseDate(a.createdAt) : window.parseDate(a.date);
                 return dateB - dateA;
             });
+        setItem('plans', window.plans).catch(err => console.error("Error writing plans to IndexedDB:", err));
         window.renderAll();
     }, err => window.showError("Không thể tải danh sách kế hoạch: " + err.message)));
 
@@ -258,6 +259,7 @@ window.listenForData = function() {
     window.firestoreUnsubscribes.push(window.promotionsCollection.onSnapshot(snapshot => {
         window.promotions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => a.name.localeCompare(b.name));
+        setItem('promotions', window.promotions).catch(err => console.error("Error writing promotions to IndexedDB:", err));
         if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
         window.renderPromotions();
     }, err => window.showError("Không thể tải danh sách khuyến mại: " + err.message)));

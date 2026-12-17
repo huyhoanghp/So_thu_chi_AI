@@ -98,12 +98,7 @@
                 responsive: true, maintainAspectRatio: false,
                 plugins: {
                     legend: { labels: { color: isDark ? '#94a3b8' : '#64748b', boxWidth: 12, font: { size: 11 } } },
-                    tooltip: {
-                        backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
-                        titleColor: isDark ? '#e2e8f0' : '#1e293b', bodyColor: isDark ? '#94a3b8' : '#475569',
-                        padding: 10, cornerRadius: 10,
-                        callbacks: { label: c => ` ${c.dataset.label}: ${window.formatCurrency(c.parsed.y)}` }
-                    }
+                    tooltip: window.chartTooltipOptions({ label: c => ` ${c.dataset.label}: ${window.formatCurrency(c.parsed.y)}`, padding: 10, cornerRadius: 10 })
                 },
                 scales: {
                     x: { ticks: { color: isDark ? '#64748b' : '#94a3b8', font: { size: 10 } }, grid: { display: false } },
@@ -149,12 +144,7 @@
                 responsive: true, maintainAspectRatio: false,
                 plugins: {
                     legend: { display: false },
-                    tooltip: {
-                        backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
-                        titleColor: isDark ? '#e2e8f0' : '#1e293b', bodyColor: isDark ? '#94a3b8' : '#475569',
-                        padding: 10, cornerRadius: 10,
-                        callbacks: { label: c => ` ${window.formatCurrency(c.parsed)} (${total ? ((c.parsed / total) * 100).toFixed(1) : 0}%)` }
-                    }
+                    tooltip: window.chartTooltipOptions({ label: c => ` ${window.formatCurrency(c.parsed)} (${total ? ((c.parsed / total) * 100).toFixed(1) : 0}%)`, padding: 10, cornerRadius: 10 })
                 },
                 cutout: '65%'
             }

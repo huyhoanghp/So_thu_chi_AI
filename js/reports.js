@@ -315,22 +315,7 @@ window.renderOverviewReport = function(currentData, previousData) {
                 maintainAspectRatio: false,
                 plugins: {
                     legend: { display: false },
-                    tooltip: {
-                        backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
-                        borderColor: isDark ? 'rgba(16,185,129,0.3)' : 'rgba(16,185,129,0.2)',
-                        borderWidth: 1,
-                        titleColor: isDark ? '#e2e8f0' : '#1e293b',
-                        bodyColor: isDark ? '#94a3b8' : '#475569',
-                        padding: 12, cornerRadius: 12,
-                        callbacks: {
-                            label: ctx => {
-                                const val = ctx.parsed;
-                                const total = ctx.dataset.data.reduce((s, v) => s + v, 0);
-                                const pct = total ? ((val / total) * 100).toFixed(1) : 0;
-                                return ` ${window.formatCurrency(val)} (${pct}%)`;
-                            }
-                        }
-                    }
+                    tooltip: window.chartTooltipOptions({ label: window.chartPieLabel, borderColor: isDark ? 'rgba(16,185,129,0.3)' : 'rgba(16,185,129,0.2)' })
                 },
                 cutout: '65%',
                 animation: { animateRotate: true, animateScale: true, duration: 700, easing: 'easeOutQuart' }
@@ -369,22 +354,7 @@ window.renderOverviewReport = function(currentData, previousData) {
                 maintainAspectRatio: false,
                 plugins: {
                     legend: { display: false },
-                    tooltip: {
-                        backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
-                        borderColor: isDark ? 'rgba(239,68,68,0.3)' : 'rgba(239,68,68,0.2)',
-                        borderWidth: 1,
-                        titleColor: isDark ? '#e2e8f0' : '#1e293b',
-                        bodyColor: isDark ? '#94a3b8' : '#475569',
-                        padding: 12, cornerRadius: 12,
-                        callbacks: {
-                            label: ctx => {
-                                const val = ctx.parsed;
-                                const total = ctx.dataset.data.reduce((s, v) => s + v, 0);
-                                const pct = total ? ((val / total) * 100).toFixed(1) : 0;
-                                return ` ${window.formatCurrency(val)} (${pct}%)`;
-                            }
-                        }
-                    }
+                    tooltip: window.chartTooltipOptions({ label: window.chartPieLabel, borderColor: isDark ? 'rgba(239,68,68,0.3)' : 'rgba(239,68,68,0.2)' })
                 },
                 cutout: '65%',
                 animation: { animateRotate: true, animateScale: true, duration: 700, easing: 'easeOutQuart' }
@@ -457,18 +427,7 @@ window.renderOverviewReport = function(currentData, previousData) {
                             padding: 16
                         }
                     },
-                    tooltip: {
-                        backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
-                        borderColor: isDark ? 'rgba(56,189,248,0.25)' : 'rgba(56,189,248,0.2)',
-                        borderWidth: 1,
-                        titleColor: isDark ? '#e2e8f0' : '#1e293b',
-                        bodyColor: isDark ? '#94a3b8' : '#475569',
-                        padding: 12,
-                        cornerRadius: 12,
-                        callbacks: {
-                            label: ctx => ` ${ctx.dataset.label}: ${window.formatCurrency(ctx.parsed.y)}`
-                        }
-                    }
+                    tooltip: window.chartTooltipOptions({ label: window.chartLineLabel, borderColor: isDark ? 'rgba(56,189,248,0.25)' : 'rgba(56,189,248,0.2)' })
                 },
                 scales: {
                     x: {
@@ -644,18 +603,7 @@ window.renderProductPerformanceReports = function(source) {
                     maintainAspectRatio: false,
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
-                            borderColor: isDark ? 'rgba(16,185,129,0.4)' : 'rgba(16,185,129,0.3)',
-                            borderWidth: 1,
-                            titleColor: isDark ? '#e2e8f0' : '#1e293b',
-                            bodyColor: isDark ? '#94a3b8' : '#475569',
-                            padding: 10,
-                            cornerRadius: 12,
-                            callbacks: {
-                                label: ctx => ` ${ctx.parsed.x.toLocaleString('vi-VN')} sản phẩm`
-                            }
-                        }
+                        tooltip: window.chartTooltipOptions({ label: ctx => ` ${ctx.parsed.x.toLocaleString('vi-VN')} sản phẩm`, padding: 10, borderColor: isDark ? 'rgba(16,185,129,0.4)' : 'rgba(16,185,129,0.3)' })
                     },
                     scales: {
                         x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, stepSize: 1 } },
@@ -702,18 +650,7 @@ window.renderProductPerformanceReports = function(source) {
                     maintainAspectRatio: false,
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
-                            borderColor: isDark ? 'rgba(99,102,241,0.4)' : 'rgba(99,102,241,0.3)',
-                            borderWidth: 1,
-                            titleColor: isDark ? '#e2e8f0' : '#1e293b',
-                            bodyColor: isDark ? '#94a3b8' : '#475569',
-                            padding: 10,
-                            cornerRadius: 12,
-                            callbacks: {
-                                label: ctx => ` ${window.formatCurrency(ctx.parsed.x)}`
-                            }
-                        }
+                        tooltip: window.chartTooltipOptions({ label: ctx => ` ${window.formatCurrency(ctx.parsed.x)}`, padding: 10, borderColor: isDark ? 'rgba(99,102,241,0.4)' : 'rgba(99,102,241,0.3)' })
                     },
                     scales: {
                         x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: v => (v >= 1e6 ? (v/1e6).toFixed(1)+'M' : v >= 1e3 ? (v/1e3).toFixed(0)+'K' : v) } },
@@ -785,15 +722,7 @@ window.renderProductPerformanceReports = function(source) {
                         maintainAspectRatio: false,
                         plugins: {
                             legend: { labels: { color: textColor2, usePointStyle: true, pointStyle: 'circle', boxWidth: 8 } },
-                            tooltip: {
-                                backgroundColor: isDark2 ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
-                                borderColor: isDark2 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
-                                borderWidth: 1,
-                                titleColor: isDark2 ? '#e2e8f0' : '#1e293b',
-                                bodyColor: isDark2 ? '#94a3b8' : '#475569',
-                                padding: 10, cornerRadius: 12,
-                                callbacks: { label: ctx => ` ${ctx.dataset.label}: ${window.formatCurrency(ctx.parsed.y)}` }
-                            }
+                            tooltip: window.chartTooltipOptions({ label: window.chartLineLabel, padding: 10 })
                         },
                         scales: {
                             x: { grid: { color: gridColor2 }, ticks: { color: textColor2, maxRotation: 45 } },
@@ -904,22 +833,11 @@ window.renderInventoryReport = function() {
                 maintainAspectRatio: false,
                 plugins: {
                     legend: { display: false },
-                    tooltip: {
-                        backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
-                        borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
-                        borderWidth: 1,
-                        titleColor: isDark ? '#e2e8f0' : '#1e293b',
-                        bodyColor: isDark ? '#94a3b8' : '#475569',
-                        padding: 12,
-                        cornerRadius: 12,
-                        callbacks: {
-                            label: (ctx) => {
-                                const val = ctx.parsed;
-                                const pct = totalCapital ? ((val / totalCapital) * 100).toFixed(1) : 0;
-                                return ` ${window.formatCurrency(val)} (${pct}%)`;
-                            }
-                        }
-                    }
+                    tooltip: window.chartTooltipOptions({ label: (ctx) => {
+                        const val = ctx.parsed;
+                        const pct = totalCapital ? ((val / totalCapital) * 100).toFixed(1) : 0;
+                        return ` ${window.formatCurrency(val)} (${pct}%)`;
+                    } })
                 },
                 cutout: '66%',
                 animation: {

@@ -6,6 +6,12 @@
 
 ## [Unreleased] — V8.1
 
+### Phase 4b — 17/12/2026: Chart tooltip factory + cache đủ 4 collection
+
+#### Refactor — 4.4 Gỡ lặp code chart
+- `chartTooltipOptions()` + `chartPieLabel()` + `chartLineLabel()` trong config.js — thay 9 block tooltip lặp (6 chart reports.js + 2 chart overview.js), giảm ~80 dòng; tooltip tự thích dark mode
+- IndexedDB cache đủ 4 collection (thêm plans + promotions cạnh transactions/products)
+
 ### Phase 4a — 17/12/2026: Backup/Restore + Trạng thái Offline + AI xác nhận từng trường
 
 #### Added — Sao lưu & Khôi phục dữ liệu (4.3)

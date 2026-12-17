@@ -41,7 +41,7 @@ window.formatCurrency = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency
 // --- Phiên bản ứng dụng (hiển thị trong Cài đặt → Về ứng dụng; đồng bộ với sw.js CACHE_NAME + orchestrator index.html)
 // Quy ước: APP_VERSION = bản phát hành (bump khi release); APP_BUILD = nhãn đợt sửa (bump mỗi lần deploy thay đổi)
 window.APP_VERSION = 'V8.1.0';
-window.APP_BUILD = 'phase4a-backup-offline-ai';
+window.APP_BUILD = 'phase4b-chart-factory';
 
 // Escape HTML — BẮT BUỘC dùng cho mọi dữ liệu người dùng/AI chèn vào innerHTML (chống XSS)
 window.esc = (val) => String(val == null ? '' : val)
@@ -202,6 +202,31 @@ window.firebaseConfig = {
     messagingSenderId: "537279498834",
     appId: "1:537279498834:web:b5277e19fc234d11e36d8b",
     measurementId: "G-XYK5Q974RP"
+};
+
+// Chart.js option factory (4.4) — tooltip thống nhất cho mọi chart (reports + overview)
+window.chartTooltipOptions = function (opts = {}) {
+    const isDark = document.documentElement.classList.contains('dark');
+    const options = {
+        backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
+        borderColor: opts.borderColor || (isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'),
+        borderWidth: 1,
+        titleColor: isDark ? '#e2e8f0' : '#1e293b',
+        bodyColor: isDark ? '#94a3b8' : '#475569',
+        padding: opts.padding || 12,
+        cornerRadius: opts.cornerRadius || 12
+    };
+    if (opts.label) options.callbacks = { label: opts.label };
+    return options;
+};
+window.chartPieLabel = function (ctx) {
+    const val = ctx.parsed;
+    const total = ctx.dataset.data.reduce((s, v) => s + (Number(v) || 0), 0);
+    const pct = total ? ((val / total) * 100).toFixed(1) : 0;
+    return ` ${window.formatCurrency(val)} (${pct}%)`;
+};
+window.chartLineLabel = function (ctx) {
+    return ` ${ctx.dataset.label}: ${window.formatCurrency(ctx.parsed.y)}`;
 };
 
 // Confirmation Modal Functions
