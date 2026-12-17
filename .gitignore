@@ -1,0 +1,29 @@
+# 1. Loại trừ các file ảnh chụp màn hình/media nặng trong dự án (ví dụ file STC_2.png đang nặng hơn 7MB)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.mp4
+
+# 1.1. NGOẠI LỆ: giữ lại icon PWA cần thiết cho manifest (bắt buộc khi cài app)
+!icon-192.png
+!icon-512.png
+
+# 2. Loại trừ các file tài liệu văn phòng không liên quan đến code (như file Command.docx)
+*.docx
+*.doc
+*.pdf
+*.xlsx
+
+# 3. Loại trừ các file cơ sở dữ liệu hoặc file log phát sinh
+*.sql
+*.db
+*.sqlite
+*.log
+
+# 4. Loại trừ các thư mục cài đặt thư viện và build (nếu sau này bạn có dùng Node.js/npm)
+node_modules/
+dist/
+build/
+.env
