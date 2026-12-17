@@ -144,6 +144,29 @@ window.showToast = (message, type = "success") => {
     }, 3000);
 };
 
+// Toast có nút Hoàn tác (undo) — dùng cho luồng ghi nhanh (3.5)
+window.showToastUndo = (message, undoFn, durationMs = 6000) => {
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+    const undoBtn = document.getElementById('toast-undo-btn');
+    if (!toast || !toastMessage || !undoBtn) return window.showToast(message);
+
+    clearTimeout(window.toastTimeout);
+    toastMessage.textContent = message;
+    toast.className = toast.className.replace(/bg-\w+-500/, '');
+    toast.classList.add("bg-green-500");
+    undoBtn.classList.remove('hidden');
+
+    const hide = () => {
+        toast.classList.add("opacity-0", "translate-y-10");
+        undoBtn.classList.add('hidden');
+        undoBtn.onclick = null;
+    };
+    undoBtn.onclick = () => { clearTimeout(window.toastTimeout); hide(); undoFn(); };
+    toast.classList.remove("opacity-0", "translate-y-10");
+    window.toastTimeout = setTimeout(hide, durationMs);
+};
+
 window.showError = (msg) => {
     console.error(msg);
     // Hiện lỗi trong loading-overlay tạm thời rồi khôi phục — không khóa màn hình vĩnh viễn

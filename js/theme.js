@@ -141,6 +141,10 @@ document.addEventListener('DOMContentLoaded', () => {
         closeFab();
         window.openAiEntryModal?.();
     });
+    document.getElementById('quick-add-btn')?.addEventListener('click', () => {
+        closeFab();
+        window.openQuickAddModal?.();
+    });
 
     // --- Tab Links Navigation ---
     const tabMappings = {
@@ -184,7 +188,8 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'receipt-modal', closeFn: () => window.closeReceiptModal?.() },
         { id: 'ai-entry-modal', closeFn: () => window.closeAiEntryModal?.() },
         { id: 'promotion-modal', closeFn: () => window.closePromotionModal?.() },
-        { id: 'quick-add-pos-modal', closeFn: () => window.closeQuickAddPOSModal?.() }
+        { id: 'quick-add-pos-modal', closeFn: () => window.closeQuickAddPOSModal?.() },
+        { id: 'quick-add-modal', closeFn: () => window.closeQuickAddModal?.() }
     ];
 
     modalMappings.forEach(mapping => {

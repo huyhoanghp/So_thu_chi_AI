@@ -6,6 +6,18 @@
 
 ## [Unreleased] — V8.0
 
+### Phase 3c — 17/12/2026: Ghi nhanh 1 chạm từ Tổng quan (3.5)
+
+#### Added
+- FAB action "Thêm nhanh 1 chạm" (hiện ở tab Tổng quan/Kế hoạch/Giao dịch) mở modal rút gọn: thu/chi toggle, số tiền lớn + preview VND trực tiếp, danh mục **gợi ý theo tần suất lịch sử**, ghi chú tùy chọn
+- Chống double-submit (khóa nút + cờ `isQuickAddSaving`); date dùng `getTodayVN()`
+- Toast có nút **Hoàn tác** (6s) — `showToastUndo()`: undo xóa giao dịch vừa tạo (an toàn vì quick-add không đụng tồn kho)
+- Modal quick-add có `role="dialog"`/`aria-modal`/`aria-labelledby`, Esc đóng, backdrop click đóng
+- Schema giao dịch đầy đủ (promoId, discountAmount, exportZero... = giá trị ròng) — tương thích mọi luồng báo cáo
+
+#### Verified (Playwright + mock Firestore)
+- Lưu 1 bản ghi đúng schema; preview "125.000 ₫"; submit 2 lần nhanh → chỉ 1 bản ghi; undo xóa về 0; Esc đóng modal ✓
+
 ### Phase 3b — 17/12/2026: Dashboard "Tổng quan" mới + điều hướng lại
 
 #### Added

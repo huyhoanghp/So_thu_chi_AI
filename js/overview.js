@@ -238,7 +238,124 @@
         renderStockAlerts();
     };
 
+    // ================= QUICK ADD 1 CHẠM (3.5) =================
+    let isQuickAddSaving = false;
+
+    // Gợi ý danh mục: tần suất dùng trong lịch sử trước, mặc định sau
+    function suggestCategories(type) {
+        const freq = {};
+        (window.transactions || []).forEach(t => {
+            if (t.type === type && t.category) freq[t.category] = (freq[t.category] || 0) + 1;
+        });
+        const hist = Object.keys(freq).sort((a, b) => freq[b] - freq[a]);
+        const defaults = (window.categories?.[type] || []).filter(c => !hist.includes(c));
+        return [...hist, ...defaults];
+    }
+
+    function renderQuickAddCategories(type) {
+        const sel = document.getElementById('qa-category');
+        if (!sel) return;
+        const cats = suggestCategories(type);
+        sel.innerHTML = cats.map(c => `<option value="${window.esc(c)}">${window.esc(c)}</option>`).join('');
+        if (cats.length === 0) sel.innerHTML = '<option value="Khác">Khác</option>';
+    }
+
+    function updateQuickAddPreview() {
+        const amount = document.getElementById('qa-amount')?.value;
+        const preview = document.getElementById('qa-amount-preview');
+        if (preview) preview.textContent = +amount > 0 ? window.formatCurrency(+amount) : '';
+    }
+
+    window.openQuickAddModal = function () {
+        const modal = document.getElementById('quick-add-modal');
+        if (!modal) return;
+        document.querySelector('input[name="qa-type"][value="expense"]').checked = true;
+        renderQuickAddCategories('expense');
+        const amount = document.getElementById('qa-amount');
+        const note = document.getElementById('qa-note');
+        if (amount) amount.value = '';
+        if (note) note.value = '';
+        updateQuickAddPreview();
+        modal.classList.remove('hidden');
+        requestAnimationFrame(() => {
+            modal.classList.remove('opacity-0');
+            modal.querySelector('.transform')?.classList.remove('scale-95');
+        });
+        setTimeout(() => amount?.focus(), 150);
+    };
+
+    window.closeQuickAddModal = function () {
+        const modal = document.getElementById('quick-add-modal');
+        if (!modal) return;
+        modal.classList.add('opacity-0');
+        modal.querySelector('.transform')?.classList.add('scale-95');
+        setTimeout(() => modal.classList.add('hidden'), 200);
+    };
+
+    function initQuickAdd() {
+        const modal = document.getElementById('quick-add-modal');
+        if (!modal) return;
+
+        modal.querySelectorAll('input[name="qa-type"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                renderQuickAddCategories(radio.value);
+            });
+        });
+        document.getElementById('qa-amount')?.addEventListener('input', updateQuickAddPreview);
+        document.getElementById('qa-cancel-btn')?.addEventListener('click', window.closeQuickAddModal);
+
+        document.getElementById('quick-add-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isQuickAddSaving) return; // chống double-submit
+            const type = modal.querySelector('input[name="qa-type"]:checked').value;
+            const amount = Math.round(+document.getElementById('qa-amount').value || 0);
+            const category = document.getElementById('qa-category').value || 'Khác';
+            const note = document.getElementById('qa-note').value.trim();
+
+            if (amount <= 0) return window.showToast("Vui lòng nhập số tiền lớn hơn 0.", "error");
+            if (!window.transactionsCollection) return window.showToast("Chưa kết nối dữ liệu. Vui lòng đợi đồng bộ.", "error");
+
+            isQuickAddSaving = true;
+            const saveBtn = document.getElementById('qa-save-btn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Đang lưu...';
+            try {
+                const data = {
+                    type, amount, category,
+                    description: note || (type === 'income' ? 'Thu nhanh' : 'Chi nhanh'),
+                    date: window.getTodayVN(),
+                    createdAt: new Date().toISOString(),
+                    productId: null, quantity: null,
+                    customerName: '', customerNote: '',
+                    promoId: null, discountAmount: 0,
+                    exportZero: false, exportReason: ''
+                };
+                const ref = await window.transactionsCollection.add(data);
+                window.closeQuickAddModal();
+                if (typeof window.sendTelegramManualAlert === 'function') window.sendTelegramManualAlert(data);
+                if (typeof window.queueTelegramTxAlert === 'function') window.queueTelegramTxAlert('add', data);
+                window.showToastUndo(`Đã thêm ${type === 'income' ? 'khoản thu' : 'khoản chi'} ${window.formatCurrency(amount)}`, async () => {
+                    try {
+                        // An toàn: quick-add không đụng tồn kho → undo = xóa thẳng
+                        await window.transactionsCollection.doc(ref.id).delete();
+                        window.showToast("Đã hoàn tác giao dịch.");
+                    } catch (err) {
+                        window.showToast("Không thể hoàn tác: " + err.message, "error");
+                    }
+                });
+                window.renderOverview();
+            } catch (err) {
+                window.showToast("Lỗi khi lưu: " + err.message, "error");
+            } finally {
+                isQuickAddSaving = false;
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Lưu';
+            }
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        initQuickAdd();
         document.querySelectorAll('#overview-range-pills .report-pill').forEach(btn => {
             btn.addEventListener('click', () => {
                 setRange(btn.dataset.ovRange);

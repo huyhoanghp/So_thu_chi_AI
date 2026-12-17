@@ -92,7 +92,7 @@ window.switchTab = function(tab) {
     // Show/Hide Floating Action Button based on active tab
     const fabContainer = document.getElementById('fab-container');
     if (fabContainer) {
-        const showFabTabs = ['plan', 'history'];
+        const showFabTabs = ['overview', 'plan', 'history'];
         if (showFabTabs.includes(tab)) {
             fabContainer.classList.remove('hidden');
         } else {
