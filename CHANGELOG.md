@@ -6,6 +6,20 @@
 
 ## [Unreleased] — V8.0
 
+### Phase 3e — 17/12/2026: Chống pull-to-refresh + thông báo phiên bản mới + version trong app
+
+#### Added
+- **Chống vuốt pull-to-refresh**: `overscroll-behavior-y: none` trên html/body + `contain` trên app-container (Chrome Android không còn kéo-làm-mới khi lướt ở mép trang)
+- **Banner "Có phiên bản mới!"** (fixed top, brand): SW phát hiện update → banner với nút **Cập nhật** (reload) + nút đóng; thay cơ chế tự reload đột ngột trước đây; kiểm tra SW mới định kỳ mỗi 60 phút khi app mở
+- **Thông tin phiên bản cho người dùng**: màn login footer "Phiên bản V8.0.0 · build"; Cài đặt → card **"Về ứng dụng"** (phiên bản + build + mô tả cơ chế cập nhật) — `window.APP_VERSION`/`APP_BUILD` (config.js)
+- sw.js: listener `SKIP_WAITING` (dự phòng), cache bump `sothuchi-v8-cache-v2`, `?v=8.2` toàn bộ 15 module
+
+#### Fixed
+- Generator: cover class mới (opacity 60/70/80/90/95, `normal-case`, `underline-offset-*`, `z-[...]`, `%` trong arbitrary value) — framework.css giờ 695 rules, 0 unresolved
+
+#### Verified (Playwright)
+- overscroll computed `none`/`contain` ✓; banner ẩn mặc định → hiện → dismiss ✓; banner render đúng (381px, giữa màn) ✓; version hiển thị login + settings ✓
+
 ### Phase 3d — 17/12/2026: A11y hoàn thiện + iOS PWA meta (3.6/3.7)
 
 #### Added

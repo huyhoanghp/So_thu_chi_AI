@@ -1,8 +1,8 @@
 importScripts('./js/db.js');
 
-const CACHE_NAME = 'sothuchi-v8-cache-v1';
-// Đảm bảo đúng phiên bản ?v=8.1 khớp với index.html + đủ 14 module (bổ sung telegram.js, custom-select.js)
-const V = '8.1';
+const CACHE_NAME = 'sothuchi-v8-cache-v2';
+// Đảm bảo đúng phiên bản ?v=8.2 khớp với index.html + đủ 15 module
+const V = '8.2';
 const ASSETS = [
   './',
   './index.html',
@@ -44,6 +44,11 @@ self.addEventListener('install', e => {
       ))
     )
   );
+});
+
+// Cho phép trang chủ động yêu cầu kích hoạt SW mới (nếu chuyển sang chế độ waiting)
+self.addEventListener('message', e => {
+  if (e.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', e => {

@@ -765,3 +765,12 @@ input[name="qa-type"]:checked + span {
     background-color: #1e293b;
     color: white;
 }
+
+/* --- Chống vuốt pull-to-refresh (Chrome Android) + bounce scroll --- */
+html, body {
+    overscroll-behavior-y: none;
+    overscroll-behavior-x: none;
+}
+#app-container {
+    overscroll-behavior: contain;
+}

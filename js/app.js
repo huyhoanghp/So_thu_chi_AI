@@ -403,6 +403,20 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.toggle('animations-paused', document.hidden);
     });
 
+    // Hiển thị phiên bản trong app (login + Cài đặt → Về ứng dụng)
+    const loginVersion = document.getElementById('login-version');
+    if (loginVersion) loginVersion.textContent = `Phiên bản ${window.APP_VERSION || ''} · ${window.APP_BUILD || ''}`;
+    const aboutVersion = document.getElementById('about-app-version');
+    if (aboutVersion) aboutVersion.textContent = window.APP_VERSION || '';
+    const aboutBuild = document.getElementById('about-app-build');
+    if (aboutBuild) aboutBuild.textContent = window.APP_BUILD || '';
+
+    // --- Thông báo phiên bản mới (banner mềm, người dùng chủ động cập nhật) ---
+    const updateBanner = document.getElementById('update-banner');
+    const showUpdateBanner = () => updateBanner?.classList.remove('hidden');
+    document.getElementById('update-now-btn')?.addEventListener('click', () => window.location.reload());
+    document.getElementById('update-dismiss-btn')?.addEventListener('click', () => updateBanner?.classList.add('hidden'));
+
     // Register Service Worker for PWA and handle automatic updates
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
@@ -427,30 +441,25 @@ document.addEventListener('DOMContentLoaded', () => {
                         }).catch(err => console.error('[Periodic Sync] Permission query error:', err));
                     }
 
+                    const notifyIfUpdate = (worker) => {
+                        // Chỉ hiện banner khi có SW CŨ đang điều khiển trang (tức là thật sự là update)
+                        if (worker && worker.state === 'installed' && navigator.serviceWorker.controller) {
+                            showUpdateBanner();
+                        }
+                    };
+
                     reg.onupdatefound = () => {
                         const installingWorker = reg.installing;
-                        installingWorker.onstatechange = () => {
-                            if (installingWorker.state === 'installed') {
-                                if (navigator.serviceWorker.controller) {
-                                    console.log('New update available. Reloading...');
-                                    window.showToast("Đang cập nhật phiên bản mới...", "success");
-                                    setTimeout(() => {
-                                        window.location.reload();
-                                    }, 1000);
-                                }
-                            }
-                        };
+                        installingWorker.onstatechange = () => notifyIfUpdate(installingWorker);
                     };
+
+                    // SW đã chờ sẵn từ lần kiểm tra trước
+                    if (reg.waiting) notifyIfUpdate(reg.waiting);
+
+                    // Kiểm tra server có SW mới mỗi 60 phút khi app mở
+                    setInterval(() => { reg.update().catch(() => {}); }, 60 * 60 * 1000);
                 })
                 .catch(err => console.error('Service Worker registration failed:', err));
-        });
-
-        let refreshing = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!refreshing) {
-                refreshing = true;
-                window.location.reload();
-            }
         });
     }
 
