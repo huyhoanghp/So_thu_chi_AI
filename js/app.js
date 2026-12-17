@@ -357,7 +357,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const text = document.getElementById('sync-status-text');
             const pill = document.getElementById('sync-status');
             if (!dot || !text || !pill) return;
-            pill.classList.remove('hidden');
+            // Mobile (<640px) chỉ hiện pill khi OFFLINE (cảnh báo quan trọng); online giữ ẩn cho gọn topbar
+            if (online) {
+                pill.classList.add('hidden');
+                pill.classList.remove('flex');
+            } else {
+                pill.classList.remove('hidden');
+                pill.classList.add('flex');
+            }
             if (online) {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
                 text.textContent = 'Đã đồng bộ';
@@ -429,6 +436,45 @@ document.addEventListener('DOMContentLoaded', () => {
     if (aboutVersion) aboutVersion.textContent = window.APP_VERSION || '';
     const aboutBuild = document.getElementById('about-app-build');
     if (aboutBuild) aboutBuild.textContent = window.APP_BUILD || '';
+
+    // --- PWA Install (beforeinstallprompt + hướng dẫn iOS) ---
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('install-app-btn');
+    const iosHint = document.getElementById('ios-install-hint');
+    const installDone = document.getElementById('install-done-note');
+    const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    if (installBtn) {
+        if (isStandalone() || localStorage.getItem('pwa_installed') === '1') {
+            installDone?.classList.remove('hidden');
+        } else if (isIOS()) {
+            iosHint?.classList.remove('hidden');
+        }
+        installBtn.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                localStorage.setItem('pwa_installed', '1');
+                installBtn.classList.add('hidden');
+                installDone?.classList.remove('hidden');
+            }
+            deferredInstallPrompt = null;
+        });
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (!isStandalone() && localStorage.getItem('pwa_installed') !== '1') installBtn?.classList.remove('hidden');
+    });
+    window.addEventListener('appinstalled', () => {
+        localStorage.setItem('pwa_installed', '1');
+        installBtn?.classList.add('hidden');
+        iosHint?.classList.add('hidden');
+        installDone?.classList.remove('hidden');
+        window.showToast("Đã cài đặt Sổ Thu Chi lên thiết bị!");
+    });
 
     // --- Thông báo phiên bản mới (banner mềm, người dùng chủ động cập nhật) ---
     const updateBanner = document.getElementById('update-banner');

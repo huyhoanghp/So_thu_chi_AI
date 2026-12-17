@@ -6,6 +6,24 @@
 
 ## [Unreleased] — V8.0
 
+### Phase 3g — 17/12/2026: POS + Cài đặt fit 360px + PWA chuẩn app
+
+#### Fixed — Fit màn hình nhỏ (360px, audit tràn ngang từng element)
+- POS tràn 38px → 0: nút "Bán nhanh" thu gọn "Nhanh" (icon + text ngắn) trên mobile, search input `min-w-0`, gap grid 10px
+- Topbar mobile vỡ 2 dòng → nguyên nhân: `updateSyncStatus()` xóa class `hidden` phá responsive — giờ pill "Đã đồng bộ" **ẩn trên mobile, chỉ hiện khi OFFLINE** (cảnh báo quan trọng)
+- Bottom nav nhãn không còn wrap 2 dòng (px-3→px-1)
+- Cài đặt: 3 tab pills (Trợ lý AI / Danh mục / Telegram) vừa khung 360px
+
+#### Added — PWA chuẩn app
+- manifest.json: `id`, `scope`, `display_override`, `lang`, `dir`, `categories`, icon **maskable 512** (Android adaptive icon)
+- **Nút "Cài đặt ứng dụng trên máy này"** (Cài đặt → Về ứng dụng) qua `beforeinstallprompt`; trạng thái đã cài lưu `pwa_installed`; sự kiện `appinstalled` → toast xác nhận
+- Hướng dẫn cài iOS (Chia sẻ → Thêm vào Màn hình chính) tự hiện trên iPhone/iPad (không hỗ trợ beforeinstallprompt)
+- SW: **offline navigation fallback** — mất mạng mở app vẫn load shell từ cache (`request.mode === 'navigate'` → `./index.html`)
+- Cache bump: `?v=8.4`, `sothuchi-v8-cache-v4`
+
+#### Verified (Playwright 360×740)
+- POS/Cài đặt: 0 element tràn, screenshot xác nhận topbar 1 dòng + nav nowrap ✓; manifest JSON hợp lệ ✓
+
 ### Phase 3f — 17/12/2026: Hiệu năng toàn diện + mobile UX (POS fit, menu, lag)
 
 #### Fixed — Hiệu năng (audit Playwright: 15.006 DOM nodes, 44 backdrop-filter, overview 302ms)

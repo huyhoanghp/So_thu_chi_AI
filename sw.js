@@ -1,8 +1,8 @@
 importScripts('./js/db.js');
 
-const CACHE_NAME = 'sothuchi-v8-cache-v3';
-// Đảm bảo đúng phiên bản ?v=8.3 khớp với index.html + đủ 15 module
-const V = '8.3';
+const CACHE_NAME = 'sothuchi-v8-cache-v4';
+// Đảm bảo đúng phiên bản ?v=8.4 khớp với index.html + đủ 15 module
+const V = '8.4';
 const ASSETS = [
   './',
   './index.html',
@@ -94,7 +94,14 @@ self.addEventListener('fetch', e => {
           return networkResponse;
         })
         .catch(() => {
-          return caches.match(e.request);
+          // Offline: trả từ cache; điều hướng không có trong cache → fallback về index (SPA shell)
+          return caches.match(e.request).then(cached => {
+            if (cached) return cached;
+            if (e.request.mode === 'navigate') {
+              return caches.match('./index.html');
+            }
+            return Response.error();
+          });
         })
     );
   }
