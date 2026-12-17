@@ -38,8 +38,15 @@ window.categories = JSON.parse(localStorage.getItem('user_categories')) || {
 // Formatting Utilities
 window.formatCurrency = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n || 0);
 
-// --- Timezone helpers (mặc định Asia/Ho_Chi_Minh, tránh lệch ngày lúc nửa đêm do UTC) ---
-window.TZ_VN = 'Asia/Ho_Chi_Minh';
+// Escape HTML — BẮT BUỘC dùng cho mọi dữ liệu người dùng/AI chèn vào innerHTML (chống XSS)
+window.esc = (val) => String(val == null ? '' : val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+// --- Timezone helpers (mặc định Asia/Ho_Chi_Minh, tránh lệch ngày lúc nửa đêm do UTC) ---window.TZ_VN = 'Asia/Ho_Chi_Minh';
 window.getTodayVN = function() {
     return new Date().toLocaleDateString('en-CA', { timeZone: window.TZ_VN });
 };

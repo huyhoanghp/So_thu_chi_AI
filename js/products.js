@@ -30,7 +30,7 @@ window.createProductElement = function(product) {
                     ${imageHtml}
                 </div>
                 <div class="min-w-0">
-                    <p class="font-bold text-lg text-brand-600 dark:text-brand-400 truncate">${name}</p>
+                    <p class="font-bold text-lg text-brand-600 dark:text-brand-400 truncate">${window.esc(name)}</p>
                     <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-slate-400 mt-1">
                         <span>Giá bán: <strong class="text-emerald-600 dark:text-emerald-500">${window.formatCurrency(sellingPrice)}</strong></span>
                         <span>Giá vốn: <strong class="text-rose-600 dark:text-rose-450">${window.formatCurrency(costPrice)}</strong></span>
@@ -63,7 +63,7 @@ window.populateProductDropdown = function(selectElement) {
     const currentVal = selectElement.value;
     let options = `<option value="">${selectElement.id === 'product-select' ? '-- Ghi nhận thủ công --' : '-- Chọn sản phẩm --'}</option>`;
     window.products.forEach(p => {
-        options += `<option value="${p.id}">${p.name} (Tồn: ${p.stock})</option>`;
+        options += `<option value="${window.esc(p.id)}">${window.esc(p.name)} (Tồn: ${p.stock})</option>`;
     });
     selectElement.innerHTML = options;
     selectElement.value = currentVal;

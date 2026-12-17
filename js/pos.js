@@ -39,7 +39,7 @@ window.renderPOSProducts = function() {
                     <!-- Badge count (+X) -->
                     <div class="pos-badge absolute top-2 right-2 bg-brand-600 text-white text-[11px] font-extrabold w-6 h-6 rounded-full flex items-center justify-center shadow-md opacity-0 transition-all duration-200 transform scale-75"></div>
                 </div>
-                <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm line-clamp-2">${product.name}</h4>
+                <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm line-clamp-2">${window.esc(product.name)}</h4>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tồn kho: <span class="${stockColor} font-semibold">${isOutOfStock ? 'Hết hàng' : product.stock}</span></p>
             </div>
             <div class="mt-4 flex items-center justify-between gap-2">
@@ -198,7 +198,7 @@ window.renderCart = function() {
             li.innerHTML = `
                 <div class="flex-grow min-w-0">
                     <h5 class="font-semibold text-sm text-slate-800 dark:text-slate-200 truncate flex items-center gap-1.5">
-                        ${item.product.name}
+                        ${window.esc(item.product.name)}
                         ${promoBadge}
                     </h5>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -393,8 +393,8 @@ window.showReceipt = function(tx, items) {
             <p class="text-[10px] text-slate-400 mt-0.5">Ngày: ${window.formatDisplayDateTime(tx.createdAt, tx.date)}</p>
         </div>
         <div class="space-y-1.5 text-xs mb-4 text-slate-650 dark:text-slate-400">
-            ${tx.customerName ? `<p><strong>Khách hàng:</strong> ${tx.customerName}</p>` : ''}
-            ${tx.customerNote ? `<p><strong>Ghi chú:</strong> ${tx.customerNote}</p>` : ''}
+            ${tx.customerName ? `<p><strong>Khách hàng:</strong> ${window.esc(tx.customerName)}</p>` : ''}
+            ${tx.customerNote ? `<p><strong>Ghi chú:</strong> ${window.esc(tx.customerNote)}</p>` : ''}
         </div>
         <div class="border-t border-b border-slate-300 dark:border-slate-700 py-2 mb-4 space-y-1">
             <div class="flex justify-between text-xs font-bold mb-1">

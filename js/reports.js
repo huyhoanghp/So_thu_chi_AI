@@ -972,77 +972,78 @@ window.handleFilterChange = function() {
 
 // --- AI LOGIC ---
 
+// Danh mục model tập trung — chỉ giữ model ổn định theo docs Google (cắt các biến thể exp/preview cũ)
+window.GEMINI_MODELS = [
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash'
+];
+const GEMINI_TIMEOUT_MS = 30000;   // mỗi request tối đa 30s
+const GEMINI_MAX_RETRIES = 3;      // tổng số lần thử model tối đa mỗi lần gọi
+
 window.callGeminiAPI = async function(modelEndpointAction, payloadBody) {
-    const models = [
-        'gemini-2.5-flash',
-        'gemini-2.5-pro',
-        'gemini-2.0-flash',
-        'gemini-2.0-flash-lite',
-        'gemini-1.5-flash',
-        'gemini-1.5-flash-8b',
-        'gemini-1.5-pro',
-        'gemini-2.0-pro-exp-02-05',
-        'gemini-2.0-flash-thinking-exp-01-21',
-        'gemini-2.0-flash-lite-preview-02-05',
-        'gemini-1.5-flash-latest',
-        'gemini-1.5-pro-latest',
-        'gemini-1.5-flash-8b-latest',
-        'gemini-2.0-flash-exp',
-        'gemini-2.0-flash-thinking-exp'
-    ];
-    
+    if (!window.geminiApiKey) {
+        throw new Error("Chưa cấu hình Gemini API Key. Vào Cài đặt → Gemini để nhập key.");
+    }
+    const models = window.GEMINI_MODELS;
     let lastIndex = parseInt(localStorage.getItem('last_gemini_model_index') || '-1', 10);
     let startIndex = (lastIndex + 1) % models.length;
-    
+
     const errors = [];
-    for (let i = 0; i < models.length; i++) {
+    let attempts = 0;
+    for (let i = 0; i < models.length && attempts < GEMINI_MAX_RETRIES; i++) {
         const modelIdx = (startIndex + i) % models.length;
         const model = models[modelIdx];
-        
-        const apiVersions = ['v1beta', 'v1'];
-        let modelErrors = [];
-        let skippedModel = false;
-        
-        for (const apiVersion of apiVersions) {
-            const apiUrl = `https://generativelanguage.googleapis.com/${apiVersion}/models/${model}:${modelEndpointAction}?key=${window.geminiApiKey}`;
-            try {
-                console.log(`Trying Gemini model: ${model} (${apiVersion})`);
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payloadBody)
-                });
-                
-                const errJson = await response.json().catch(() => ({}));
-                if (response.ok) {
-                    localStorage.setItem('last_gemini_model_index', modelIdx.toString());
-                    return errJson;
-                }
-                
-                const errMessage = errJson.error?.message || `Status code ${response.status}`;
-                console.warn(`Model ${model} (${apiVersion}) failed: ${errMessage}`);
-                modelErrors.push(`${apiVersion}: ${errMessage}`);
-                
-                // If it is a quota or rate limit error, trying other API version is redundant. Move to next model.
-                if (response.status === 429 || errMessage.toLowerCase().includes("quota") || errMessage.toLowerCase().includes("rate limit") || errMessage.toLowerCase().includes("exceeded")) {
-                    skippedModel = true;
-                    break;
-                }
-            } catch (err) {
-                console.warn(`Network error with model ${model} (${apiVersion}): ${err.message}`);
-                modelErrors.push(`${apiVersion} (lỗi mạng): ${err.message}`);
+        attempts++;
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${modelEndpointAction}`;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+
+        try {
+            // Key truyền qua header (không đưa lên URL query — tránh lộ key trong log/server access log)
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': window.geminiApiKey
+                },
+                body: JSON.stringify(payloadBody),
+                signal: controller.signal
+            });
+
+            const errJson = await response.json().catch(() => ({}));
+            if (response.ok) {
+                localStorage.setItem('last_gemini_model_index', modelIdx.toString());
+                return errJson;
             }
+
+            const errMessage = errJson.error?.message || `Status code ${response.status}`;
+            errors.push(`${model}: ${errMessage}`);
+
+            // Lỗi xác thực/key sai → dừng ngay, không thử tiếp các model khác
+            if (response.status === 401 || response.status === 403 || response.status === 400) {
+                throw new Error(`Gemini API: ${errMessage}`);
+            }
+            // Quota/rate limit → thử model kế tiếp
+        } catch (err) {
+            if (err.name === 'AbortError') {
+                errors.push(`${model}: quá thời gian chờ ${GEMINI_TIMEOUT_MS / 1000}s`);
+            } else if (err.message && !err.message.includes('Failed to fetch')) {
+                throw err; // lỗi đã phân loại (auth/quota/message rõ) → báo thẳng
+            } else {
+                errors.push(`${model} (lỗi mạng): ${err.message}`);
+            }
+        } finally {
+            clearTimeout(timeoutId);
         }
-        
-        errors.push(`${model} [${modelErrors.join("; ")}]`);
-        // If we broke out due to quota limits, we continue the outer loop to test the next model
     }
-    
+
     let finalError = errors.join(" | ");
     if (finalError.includes("Failed to fetch") && window.location.protocol === "file:") {
         finalError += " \n(Gợi ý: Trình duyệt chặn kết nối API khi mở trang trực tiếp bằng file://. Bạn cần chạy ứng dụng qua máy chủ Web cục bộ như Live Server hoặc Python http.server)";
     }
-    throw new Error(finalError);
+    throw new Error(finalError || "Gemini API không phản hồi.");
 };
 
 window.openAiEntryModal = function() {
@@ -1193,7 +1194,10 @@ window.renderChat = function() {
         const wrapper = document.createElement('div');
         wrapper.className = `p-3.5 chat-message ${msg.role === 'user' ? 'user' : 'ai'}`;
         if (msg.role === 'model') {
-            let html = msg.parts[0].text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+            // Render an toàn: escape HTML TRƯỚC, chỉ áp markdown đậm + xuống dòng (chống XSS từ output AI)
+            let html = window.esc(msg.parts[0].text)
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
             const speakBtn = document.createElement('button');
             speakBtn.className = 'speak-btn ml-2.5 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition inline-block align-middle text-brand-500';
             speakBtn.title = 'Đọc phân tích';
@@ -1237,29 +1241,48 @@ window.handleAiChatSubmit = async function(e) {
     const reportRangeEl = document.getElementById('report-range');
     const activePeriod = reportRangeEl ? reportRangeEl.value : 'all';
     
-    // Sort all transactions chronologically
+    // Data minimization: KHÔNG gửi toàn bộ lịch sử. Chỉ gửi:
+    // 1) KPI kỳ đang xem  2) tổng hợp theo danh mục  3) giao dịch GẦN ĐÂY đã ẩn danh (cắt tên khách/ghi chú)
     const sortedAll = [...window.transactions].sort((a, b) => new Date(a.createdAt || a.date) - new Date(b.createdAt || b.date));
-    const allTransactionDetails = sortedAll.map((t, idx) => {
+    const recentCount = 60;
+    const recentAnonymized = sortedAll.slice(-recentCount).map((t, idx) => {
         const dateStr = t.date || (t.createdAt ? window.toDateInputVN(t.createdAt) : '');
         const typeStr = t.type === 'income' ? 'Thu' : 'Chi';
-        const customerStr = t.customerName ? ` - Khách: ${t.customerName}` : '';
         const qtyStr = t.quantity ? ` (SL: ${t.quantity})` : '';
-        return `${idx + 1}. [${dateStr}] ${typeStr} - ${t.category}: ${t.description}${qtyStr} - Số tiền: ${window.formatCurrency(t.amount)}${customerStr}`;
+        return `${idx + 1}. [${dateStr}] ${typeStr} - ${t.category}: ${t.description}${qtyStr} - ${window.formatCurrency(t.amount)}`;
     }).join('\n');
+
+    // Tổng hợp theo danh mục (toàn bộ dữ liệu, chỉ số liệu tổng — không chi tiết cá nhân)
+    const byCategory = {};
+    sortedAll.forEach(t => {
+        const key = `${t.type === 'income' ? 'Thu' : 'Chi'} - ${t.category || 'Khác'}`;
+        if (!byCategory[key]) byCategory[key] = { count: 0, total: 0 };
+        byCategory[key].count++;
+        byCategory[key].total += (t.amount || 0);
+    });
+    const categorySummary = Object.entries(byCategory)
+        .sort((a, b) => b[1].total - a[1].total)
+        .map(([key, v]) => `- ${key}: ${v.count} giao dịch, tổng ${window.formatCurrency(v.total)}`)
+        .join('\n');
 
     const dataSummary = `BÁO CÁO CỦA KỲ ĐANG XEM (Kỳ lọc: ${activePeriod}):
 - Tổng thu trong kỳ: ${totalIncomeEl?.textContent || '0 ₫'}
 - Tổng chi trong kỳ: ${totalExpenseEl?.textContent || '0 ₫'}
 - Dòng tiền ròng trong kỳ: ${netProfitEl?.textContent || '0 ₫'}
 
-TOÀN BỘ DANH SÁCH LỊCH SỬ GIAO DỊCH TRONG HỆ THỐNG:
-${allTransactionDetails || 'Chưa ghi nhận giao dịch nào.'}`;
+TỔNG HỢP THEO DANH MỤC (toàn bộ dữ liệu):
+${categorySummary || 'Chưa ghi nhận giao dịch nào.'}
 
-    const systemPrompt = `Bạn là một chuyên gia phân tích tài chính thông minh của ứng dụng "Sổ Thu Chi Pro". Hãy dựa vào báo cáo tổng quan kỳ đang xem và danh sách toàn bộ lịch sử giao dịch được cung cấp để trả lời các câu hỏi của người dùng một cách chính xác, chuyên nghiệp, ngắn gọn và hữu ích. Nếu người dùng hỏi về các thống kê cụ thể (ví dụ: sản phẩm nào bán chạy nhất, khách hàng nào mua nhiều nhất, khoản chi nào tốn kém nhất, so sánh giữa các tháng/năm, chi tiết các giao dịch trong ngày/tuần), hãy tính toán trực tiếp từ danh sách toàn bộ giao dịch được cung cấp.`;
+${recentCount} GIAO DỊCH GẦN NHẤT (đã ẩn danh, không kèm thông tin khách hàng):
+${recentAnonymized || 'Chưa có.'}`;
+
+    const systemPrompt = `Bạn là một chuyên gia phân tích tài chính thông minh của ứng dụng "Sổ Thu Chi Pro". Bạn được cung cấp: báo cáo tổng quan kỳ đang xem, tổng hợp theo danh mục và danh sách giao dịch gần nhất (đã ẩn danh). Hãy trả lời chính xác, chuyên nghiệp, ngắn gọn và hữu ích. Nếu câu hỏi cần dữ liệu ngoài phạm vi được cung cấp (ví dụ: khách hàng cụ thể, giao dịch rất cũ), hãy nói rõ bạn chỉ có dữ liệu tổng hợp và giao dịch gần đây.`;
     
     try {
+        // Chỉ gửi 10 tin nhắn gần nhất để tiết kiệm token + dữ liệu
+        const recentChatHistory = window.chatHistory.slice(-10).map(item => ({ role: item.role, parts: item.parts }));
         const payload = {
-            contents: [ ...window.chatHistory.map(item => ({ role: item.role, parts: item.parts })), { role: 'user', parts: [{ text: `Dữ liệu: "${dataSummary}". Hãy trả lời: "${userInput}"` }] } ],
+            contents: [ ...recentChatHistory, { role: 'user', parts: [{ text: `Dữ liệu: "${dataSummary}". Hãy trả lời: "${userInput}"` }] } ],
             system_instruction: { parts: [{ text: systemPrompt }] }
         };
         const result = await window.callGeminiAPI('generateContent', payload);

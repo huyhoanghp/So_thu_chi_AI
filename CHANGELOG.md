@@ -6,6 +6,19 @@
 
 ## [Unreleased] — V8.0
 
+### Phase 2 — 17/12/2026: P0 Bảo mật & AI an toàn
+
+#### Added
+- `esc()` util chống XSS; áp vào mọi điểm `innerHTML` chứa dữ liệu người dùng (giao dịch, kế hoạch, POS, sản phẩm, khuyến mại, dropdown) + chat AI (escape trước, markdown sau)
+- Gemini: key qua header `x-goog-api-key`; timeout 30s (AbortController); giới hạn 3 lần thử, chỉ model ổn định; lỗi key sai dừng ngay
+- Chat AI data minimization: chỉ gửi KPI kỳ + tổng hợp danh mục + 60 giao dịch gần nhất đã ẩn danh; lịch sử chat giới hạn 10 tin
+- Cảnh báo bảo mật token Telegram trong UI Cài đặt (lưu client-side, tránh máy dùng chung)
+- Firestore persistence (`synchronizeTabs: true`) + chỉ báo trạng thái đồng bộ ở header (Đã đồng bộ / Offline — lưu trên máy)
+
+#### Changed
+- SW: cache `sothuchi-v8-cache-v1`, `?v=8.1` khớp HTML, precache đủ 14 module, cài cache từng phần (`Promise.allSettled`) — CDN lỗi không phá cài đặt
+- Telegram scheduler: chỉ đánh dấu "đã gửi" sau khi API xác nhận 200 OK; cờ dedup đồng bộ localStorage ↔ IndexedDB giữa app và Service Worker (tránh gửi báo cáo trùng)
+
 ### Phase 1 — 17/12/2026: P0 Đúng đắn dữ liệu tài chính & tồn kho
 
 #### Added

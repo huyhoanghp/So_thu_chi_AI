@@ -38,8 +38,8 @@ window.createPromotionElement = function(pm) {
 
     wrapper.innerHTML = `
         <div class="space-y-1">
-            <h4 class="font-bold text-sm text-gray-900 dark:text-white">${pm.name || 'Khuyến mại'}</h4>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Sản phẩm: <span class="font-semibold text-brand-600 dark:text-brand-400">${productInfo ? productInfo.name : 'Tất cả'}</span></p>
+            <h4 class="font-bold text-sm text-gray-900 dark:text-white">${window.esc(pm.name || 'Khuyến mại')}</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Sản phẩm: <span class="font-semibold text-brand-600 dark:text-brand-400">${productInfo ? window.esc(productInfo.name) : 'Tất cả'}</span></p>
             <p class="text-xs text-slate-500 dark:text-slate-400">Hình thức: <span class="font-bold text-slate-700 dark:text-slate-200">${typeLabel}</span></p>
             <p class="text-xs text-slate-400 dark:text-slate-500">Hiệu lực: ${dateRange}</p>
             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${pm.enabled ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-slate-500/10 text-slate-500'}">
@@ -70,7 +70,7 @@ window.populatePromotionProductDropdown = function() {
     if (!promotionProductSelect) return;
     let options = '<option value="">-- Áp dụng tất cả sản phẩm --</option>';
     window.products.forEach(p => {
-        options += `<option value="${p.id}">${p.name}</option>`;
+        options += `<option value="${window.esc(p.id)}">${window.esc(p.name)}</option>`;
     });
     promotionProductSelect.innerHTML = options;
 };

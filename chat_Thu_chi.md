@@ -62,8 +62,16 @@ Nâng cấp ứng dụng Sổ Thu Chi AI thành công cụ quản lý thu chi + 
 
 **Trạng thái:** ĐÃ TRIỂN KHAI — cú pháp pass (node --check 9 file), chờ kiểm thử E2E với credential thật.
 
-### Phase 2 — P0: Bảo mật & AI an toàn
-- [ ] Trạng thái: CHƯA BẮT ĐẦU
+### Phase 2 — P0: Bảo mật & AI an toàn (17/12/2026)
+- [x] P2.1 Utils `esc()` (config.js) + áp vào toàn bộ điểm innerHTML dữ liệu người dùng: transactions (category/description/KH/ghi chú/lý do), plans, pos (tên SP grid + cart + hóa đơn), products, promotions, dropdown options (app/products/promotions); render chat AI escape-trước-markdown-sau
+- [x] P2.2 Gemini: key qua header `x-goog-api-key` (bỏ URL query); AbortController timeout 30s; giới hạn 3 model ổn định (2.5-flash, 2.5-flash-lite, 2.0-flash) + max 3 lần thử; lỗi 400/401/403 dừng ngay; bỏ console.log model
+- [x] P2.3 Chat AI data minimization: bỏ gửi toàn bộ lịch sử; gửi KPI kỳ + tổng hợp theo danh mục + 60 giao dịch gần nhất ĐÃ ẨN DANH (cắt tên khách/ghi chú); giới hạn 10 tin chat history
+- [x] P2.4 Telegram: cảnh báo rủi ro token trong UI Cài đặt (không trình bày như phương án an toàn); scheduler chỉ set cờ sau khi Telegram 200 OK; dedup cờ thống nhất localStorage + IndexedDB giữa app ↔ SW; sửa nhãn SW "Dòng tiền ròng"
+- [x] P2.5 SW: CACHE v8 + `?v=8.1` khớp HTML; đủ 14 module precache; install `Promise.allSettled` từng phần (CDN lỗi không phá cài đặt)
+- [x] P2.6 Firestore `enablePersistence({synchronizeTabs})` + chỉ báo trạng thái sync (pill header: Đã đồng bộ / Offline — lưu trên máy)
+- [ ] Kiểm thử TC-11…TC-18: ⏳ CHƯA KIỂM CHỨNG (cần credential thật)
+
+**Trạng thái:** ĐÃ TRIỂN KHAI — cú pháp pass 10 file, chờ kiểm thử E2E.
 
 ### Phase 3 — P1: Design system + Dashboard mới
 - [ ] Trạng thái: CHƯA BẮT ĐẦU

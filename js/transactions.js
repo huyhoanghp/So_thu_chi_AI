@@ -74,12 +74,12 @@ window.createTransactionElement = function(tx) {
     let extraInfoHtml = '';
     if ((isIncome && customerName) || customerNote) {
         extraInfoHtml = `<div class="mt-2 pt-2 border-t border-gray-200/20 dark:border-slate-800/85 text-xs text-slate-650 dark:text-slate-400">
-            ${(isIncome && customerName) ? `<p class="mb-0.5"><strong>KH:</strong> ${customerName}</p>` : ''}
-            ${customerNote ? `<p><strong>Ghi chú:</strong> ${customerNote}</p>` : ''}
+            ${(isIncome && customerName) ? `<p class="mb-0.5"><strong>KH:</strong> ${window.esc(customerName)}</p>` : ''}
+            ${customerNote ? `<p><strong>Ghi chú:</strong> ${window.esc(customerNote)}</p>` : ''}
         </div>`;
     }
     if (tx.exportZero && tx.exportReason) {
-        extraInfoHtml += `<div class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">Lý do: ${tx.exportReason}</div>`;
+        extraInfoHtml += `<div class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">Lý do: ${window.esc(tx.exportReason)}</div>`;
     }
     let discountHtml = '';
     if (discountAmount > 0) {
@@ -88,8 +88,8 @@ window.createTransactionElement = function(tx) {
     item.innerHTML = `<div class="flex justify-between items-start">
             <div class="flex-grow flex flex-col">
                 <div>
-                    <p class="font-bold text-gray-500 dark:text-slate-400 text-xs uppercase tracking-wider">${category || 'Chưa phân loại'}</p>
-                    <p class="font-semibold text-lg text-slate-800 dark:text-slate-200 mt-1">${description || 'Không có nội dung'}</p>
+                    <p class="font-bold text-gray-500 dark:text-slate-400 text-xs uppercase tracking-wider">${window.esc(category || 'Chưa phân loại')}</p>
+                    <p class="font-semibold text-lg text-slate-800 dark:text-slate-200 mt-1">${window.esc(description || 'Không có nội dung')}</p>
                     ${extraInfoHtml}
                 </div>
                 <p class="text-[10px] text-slate-400 dark:text-slate-500 text-right mt-2">${displayDateTimeStr}</p>

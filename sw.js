@@ -1,28 +1,31 @@
 importScripts('./js/db.js');
 
-const CACHE_NAME = 'sothuchi-v7-cache-v6';
+const CACHE_NAME = 'sothuchi-v8-cache-v1';
+// Đảm bảo đúng phiên bản ?v=8.0 khớp với index.html + đủ 14 module (bổ sung telegram.js, custom-select.js)
+const V = '8.1';
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
-  './js/config.js?v=7.6',
-  './js/db.js?v=7.6',
-  './js/theme.js?v=7.6',
-  './js/voice.js?v=7.6',
-  './js/categories.js?v=7.6',
-  './js/promotions.js?v=7.6',
-  './js/products.js?v=7.6',
-  './js/plans.js?v=7.6',
-  './js/transactions.js?v=7.6',
-  './js/pos.js?v=7.6',
-  './js/reports.js?v=7.6',
-  './js/app.js?v=7.6',
+  './js/config.js?v=' + V,
+  './js/db.js?v=' + V,
+  './js/theme.js?v=' + V,
+  './js/voice.js?v=' + V,
+  './js/categories.js?v=' + V,
+  './js/promotions.js?v=' + V,
+  './js/products.js?v=' + V,
+  './js/plans.js?v=' + V,
+  './js/transactions.js?v=' + V,
+  './js/pos.js?v=' + V,
+  './js/reports.js?v=' + V,
+  './js/telegram.js?v=' + V,
+  './js/custom-select.js?v=' + V,
+  './js/app.js?v=' + V,
   './icon-192.png',
   './icon-512.png',
   './manifest.json',
-  'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js',
-  'https://cdn.tailwindcss.com',
   'https://cdn.jsdelivr.net/npm/chart.js',
+  'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js',
   'https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js',
   'https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js',
@@ -32,7 +35,12 @@ const ASSETS = [
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+    // Cài từng phần: một tài nguyên CDN lỗi không làm hỏng toàn bộ cài đặt cache
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.allSettled(ASSETS.map(url =>
+        cache.add(url).catch(err => console.warn('[SW install] Skip asset:', url, err.message))
+      ))
+    )
   );
 });
 
@@ -151,7 +159,7 @@ const generateTelegramReportMessage = (periodData, rangeText, products, threshol
            `📅 <b>Khoảng dữ liệu:</b> ${rangeText}\n` +
            `💰 <b>Tổng thu:</b> <code>${formatCurrency(totalIncome)}</code>\n` +
            `💸 <b>Tổng chi:</b> <code>${formatCurrency(totalExpense)}</code>\n` +
-           `📈 <b>Lợi nhuận ròng:</b> <code>${formatCurrency(totalProfit)}</code>\n` +
+           `📈 <b>Dòng tiền ròng:</b> <code>${formatCurrency(totalProfit)}</code>\n` +
            `-----------------------------\n` +
            `🛒 <b>Top 3 sản phẩm bán chạy nhất:</b>\n` +
            `${topSellingText}\n` +

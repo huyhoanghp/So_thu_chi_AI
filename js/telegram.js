@@ -260,9 +260,10 @@ window.sendDailyReportTelegram = async function() {
     if (success) {
         window.showToast("Đã gửi báo cáo qua Telegram thành công!");
     }
+    return success === true;
 };
 
-window.checkAndSendScheduledReport = function() {
+window.checkAndSendScheduledReport = async function() {
     if (!window.telegramConfig.enabled || window.telegramConfig.reportTime === 'off') return;
 
     let targetHour = null;
@@ -293,12 +294,21 @@ window.checkAndSendScheduledReport = function() {
     if (reachedTargetTime) {
         const todayStr = window.getTodayVN();
         const lastReportDate = localStorage.getItem('telegram_last_report_date');
+        // Đọc cả cờ của Service Worker (IndexedDB) để tránh gửi trùng khi app đang mở
+        let swLastReportDate = null;
+        try { swLastReportDate = await getItem('telegram_last_report_date'); } catch (e) { /* ignore */ }
 
-        if (lastReportDate !== todayStr) {
-            localStorage.setItem('telegram_last_report_date', todayStr);
+        if (lastReportDate !== todayStr && swLastReportDate !== todayStr) {
             console.log(`[Telegram Scheduler] Automatically sending report...`);
-            window.sendDailyReportTelegram().catch(err => {
-                console.error("Scheduled Telegram report failed:", err);
+            // Chỉ đánh dấu "đã gửi" sau khi Telegram xác nhận 200 OK (thất bại sẽ retry lần quét sau)
+            // Cờ ghi vào CẢ localStorage và IndexedDB để đồng bộ dedup với Service Worker chạy ngầm
+            window.sendDailyReportTelegram().then(async sent => {
+                if (sent === true) {
+                    localStorage.setItem('telegram_last_report_date', todayStr);
+                    try { await setItem('telegram_last_report_date', todayStr); } catch (e) { /* ignore */ }
+                }
+            }).catch(err => {
+                console.error("Scheduled Telegram report failed:", err.message);
             });
         }
     }

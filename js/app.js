@@ -196,7 +196,7 @@ window.listenForData = function() {
             const selectedVals = Array.from(filter.selectedOptions).map(o => o.value).filter(val => val !== '');
             let options = '<option value="">-- Tất cả sản phẩm --</option>';
             window.products.forEach(p => {
-                options += `<option value="${p.id}">${p.name}</option>`;
+                options += `<option value="${window.esc(p.id)}">${window.esc(p.name)}</option>`;
             });
             filter.innerHTML = options;
             // Restore previous selections
@@ -314,6 +314,34 @@ document.addEventListener('DOMContentLoaded', () => {
         firebase.initializeApp(window.firebaseConfig);
         window.auth = firebase.auth();
         window.db = firebase.firestore();
+
+        // Offline persistence có chủ đích: đọc/ghi cache khi mất mạng, tự đồng bộ khi có mạng lại
+        window.db.enablePersistence({ synchronizeTabs: true })
+            .then(() => console.log('[Firestore] Persistence enabled.'))
+            .catch(err => console.warn('[Firestore] Persistence not enabled:', err.code));
+
+        // --- Trạng thái đồng bộ (online/offline) ---
+        window.updateSyncStatus = function(online) {
+            const dot = document.getElementById('sync-status-dot');
+            const text = document.getElementById('sync-status-text');
+            const pill = document.getElementById('sync-status');
+            if (!dot || !text || !pill) return;
+            pill.classList.remove('hidden');
+            if (online) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                text.textContent = 'Đã đồng bộ';
+                pill.classList.remove('bg-amber-500/10', 'text-amber-600', 'dark:text-amber-400');
+                pill.classList.add('bg-emerald-500/10', 'text-emerald-600', 'dark:text-emerald-400');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+                text.textContent = 'Offline — lưu trên máy';
+                pill.classList.remove('bg-emerald-500/10', 'text-emerald-600', 'dark:text-emerald-400');
+                pill.classList.add('bg-amber-500/10', 'text-amber-600', 'dark:text-amber-400');
+            }
+        };
+        window.updateSyncStatus(navigator.onLine);
+        window.addEventListener('online', () => window.updateSyncStatus(true));
+        window.addEventListener('offline', () => window.updateSyncStatus(false));
 
         window.auth.onAuthStateChanged(user => {
             if (user) {
