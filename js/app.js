@@ -491,19 +491,68 @@ document.addEventListener('DOMContentLoaded', () => {
         window.showToast("Đã cài đặt Sổ Thu Chi lên thiết bị!");
     });
 
+    // Nút "Kiểm tra cập nhật" (Cài đặt → Về ứng dụng)
+    const checkUpdateBtn = document.getElementById('check-update-btn');
+    checkUpdateBtn?.addEventListener('click', async () => {
+        checkUpdateBtn.disabled = true;
+        checkUpdateBtn.classList.add('opacity-60', 'pointer-events-none');
+        const res = await window.checkForAppUpdate();
+        checkUpdateBtn.disabled = false;
+        checkUpdateBtn.classList.remove('opacity-60', 'pointer-events-none');
+        if (res.status === 'update-ready') {
+            window.showToast("Có phiên bản mới! Bấm Cập nhật trên banner để tải bản mới.", "error");
+        } else if (res.status === 'installing') {
+            window.showToast("Đang tải bản cập nhật — thử lại sau vài giây.");
+        } else if (res.status === 'offline') {
+            window.showToast("Không kiểm tra được — kiểm tra kết nối mạng.", "error");
+        } else if (res.status === 'no-sw') {
+            window.showToast("Service Worker chưa sẵn sàng, thử lại sau.", "error");
+        } else {
+            window.showToast(`Bạn đang dùng phiên bản mới nhất (${window.APP_VERSION || ''}).`);
+        }
+    });
+
     // --- Thông báo phiên bản mới (banner mềm, người dùng chủ động cập nhật) ---
     const updateBanner = document.getElementById('update-banner');
     const showUpdateBanner = () => updateBanner?.classList.remove('hidden');
-    document.getElementById('update-now-btn')?.addEventListener('click', () => window.location.reload());
+
+    document.getElementById('update-now-btn')?.addEventListener('click', () => {
+        // Kích hoạt SW đang chờ trước, sau đó reload để chạy bản mới
+        const waiting = navigator.serviceWorker?.controller && window.swRegistration?.waiting;
+        if (waiting) {
+            waiting.postMessage('SKIP_WAITING');
+            let reloaded = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                reloaded = true;
+                window.location.reload();
+            }, { once: true });
+            setTimeout(() => { if (!reloaded) window.location.reload(); }, 1500);
+        } else {
+            window.location.reload();
+        }
+    });
     document.getElementById('update-dismiss-btn')?.addEventListener('click', () => updateBanner?.classList.add('hidden'));
+
+    // Nút "Kiểm tra cập nhật" trong Cài đặt → Về ứng dụng (4a feedback: ND chủ động refresh)
+    window.checkForAppUpdate = async function () {
+        const reg = window.swRegistration;
+        if (!reg) return { status: 'no-sw' };
+        try { await reg.update(); } catch { return { status: 'offline' }; }
+        if (reg.waiting && reg.waiting !== navigator.serviceWorker.controller) {
+            showUpdateBanner();
+            return { status: 'update-ready' };
+        }
+        if (reg.installing) return { status: 'installing' };
+        return { status: 'up-to-date' };
+    };
 
     // Register Service Worker for PWA and handle automatic updates
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('sw.js')
                 .then(reg => {
-                    console.log('Service Worker registered successfully:', reg);
-                    
+                    window.swRegistration = reg;
+
                     // Register Periodic Background Sync if supported
                     if ('periodicSync' in reg) {
                         navigator.permissions.query({ name: 'periodic-background-sync' }).then(status => {
@@ -536,8 +585,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     // SW đã chờ sẵn từ lần kiểm tra trước
                     if (reg.waiting) notifyIfUpdate(reg.waiting);
 
-                    // Kiểm tra server có SW mới mỗi 60 phút khi app mở
-                    setInterval(() => { reg.update().catch(() => {}); }, 60 * 60 * 1000);
+                    // Kiểm tra server có SW mới ngay sau khi mở app + mỗi 30 phút
+                    setTimeout(() => { reg.update().catch(() => {}); }, 4000);
+                    setInterval(() => { reg.update().catch(() => {}); }, 30 * 60 * 1000);
                 })
                 .catch(err => console.error('Service Worker registration failed:', err));
         });

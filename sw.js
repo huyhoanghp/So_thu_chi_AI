@@ -1,8 +1,8 @@
 ﻿importScripts('./js/db.js');
 
-const CACHE_NAME = 'sothuchi-v8-cache-v5';
+const CACHE_NAME = 'sothuchi-v8-cache-v6';
 // Đảm bảo đúng phiên bản ?v=8.4 khớp với index.html + đủ 15 module
-const V = '8.5';
+const V = '8.6';
 const ASSETS = [
   './',
   './index.html',
@@ -36,7 +36,8 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  self.skipWaiting();
+  // KHÔNG skipWaiting tự động: SW mới chờ ở trạng thái 'waiting' để banner
+  // "Có phiên bản mới!" hiện đáng tin — người dùng bấm Cập nhật mới kích hoạt (message SKIP_WAITING)
   e.waitUntil(
     // Cài từng phần: một tài nguyên CDN lỗi không làm hỏng toàn bộ cài đặt cache
     caches.open(CACHE_NAME).then(cache =>

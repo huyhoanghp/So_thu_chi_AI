@@ -6,6 +6,16 @@
 
 ## [Unreleased] — V8.1
 
+### Phase 4c — 17/12/2026: Nút kiểm tra cập nhật + luồng SW chuẩn
+
+#### Added — Kiểm tra cập nhật chủ động
+- Cài đặt → Về ứng dụng: nút **"Kiểm tra cập nhật"** — quét server có bản mới; có → hiện banner + toast hướng dẫn; không có → toast xác nhận phiên bản hiện tại
+- Tự kiểm tra bản mới ngay khi mở app (4 giây sau load) + mỗi 30 phút (trước đây 60 phút)
+
+#### Fixed — Banner "Có phiên bản mới!" không bao giờ hiện
+- Nguyên nhân: `self.skipWaiting()` chạy tự động trong install → SW mới tự kích hoạt ngay, banner không kịp xuất hiện
+- Chuẩn luồng PWA: SW mới chờ ở trạng thái *waiting* → banner hiện → người dùng bấm **Cập nhật** → gửi `SKIP_WAITING` → chờ `controllerchange` → reload vào bản mới
+
 ### Phase 4b — 17/12/2026: Chart tooltip factory + cache đủ 4 collection
 
 #### Refactor — 4.4 Gỡ lặp code chart
