@@ -41,6 +41,11 @@ window.toggleTheme = function() {
         localStorage.setItem('theme', 'dark');
         window.showMoonIcon(false);
     }
+    // Render lại charts Tổng quan nếu tab đang mở (đúng màu theme mới)
+    const ov = document.getElementById('content-overview');
+    if (ov && !ov.classList.contains('hidden') && window.renderOverview) {
+        window.renderOverview();
+    }
 };
 
 // Bind Theme Toggle Buttons on DOM Load
@@ -139,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Tab Links Navigation ---
     const tabMappings = {
+        overview: ['side-tab-overview', 'bottom-tab-overview'],
         pos: ['side-tab-pos', 'bottom-tab-pos'],
         plan: ['side-tab-plan', 'bottom-tab-plan'],
         products: ['side-tab-products', 'bottom-tab-products'],

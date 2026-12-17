@@ -19,6 +19,7 @@ const ASSETS = [
   './js/transactions.js?v=' + V,
   './js/pos.js?v=' + V,
   './js/reports.js?v=' + V,
+  './js/overview.js?v=' + V,
   './js/telegram.js?v=' + V,
   './js/custom-select.js?v=' + V,
   './js/app.js?v=' + V,

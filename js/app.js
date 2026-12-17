@@ -2,6 +2,7 @@
 
 window.switchTab = function(tab) {
     const panels = {
+        overview: document.getElementById('content-overview'),
         pos: document.getElementById('content-pos'),
         plan: document.getElementById('content-plan'),
         products: document.getElementById('content-products'),
@@ -18,8 +19,8 @@ window.switchTab = function(tab) {
 
     // Reset active styles on tabs
     const tabSelectors = [
-        '#side-tab-pos', '#side-tab-plan', '#side-tab-products', '#side-tab-history', '#side-tab-promotions', '#side-tab-dashboard', '#side-tab-settings',
-        '#bottom-tab-pos', '#bottom-tab-plan', '#bottom-tab-products', '#bottom-tab-history', '#bottom-tab-dashboard'
+        '#side-tab-overview', '#side-tab-pos', '#side-tab-plan', '#side-tab-products', '#side-tab-history', '#side-tab-promotions', '#side-tab-dashboard', '#side-tab-settings',
+        '#bottom-tab-overview', '#bottom-tab-pos', '#bottom-tab-plan', '#bottom-tab-products', '#bottom-tab-history', '#bottom-tab-dashboard'
     ];
 
     tabSelectors.forEach(selector => {
@@ -48,18 +49,21 @@ window.switchTab = function(tab) {
     // Dynamic Headers
     const pageTitle = document.getElementById('page-title');
     const titles = {
+        overview: 'Tổng quan',
         pos: 'Bán hàng (POS)',
         plan: 'Kế hoạch tài chính',
         products: 'Quản lý sản phẩm & Kho',
         history: 'Lịch sử giao dịch sổ sách',
         promotions: 'Chương trình khuyến mại',
-        dashboard: 'Báo cáo & Phân tích',
+        dashboard: 'Báo cáo & AI',
         settings: 'Cài đặt hệ thống'
     };
     if (pageTitle) pageTitle.textContent = titles[tab] || 'Sổ Thu Chi Pro';
 
     // Context Loading
-    if (tab === 'pos') {
+    if (tab === 'overview') {
+        window.renderOverview();
+    } else if (tab === 'pos') {
         window.renderPOSProducts();
         window.renderCart();
     } else if (tab === 'plan') {
@@ -149,6 +153,11 @@ window.renderAll = function() {
     window.renderProductList(searchedProducts);
     window.renderPromotions();
     window.renderPOSProducts();
+
+    const contentOverview = document.getElementById('content-overview');
+    if (contentOverview && !contentOverview.classList.contains('hidden')) {
+        window.renderOverview();
+    }
 
     const contentDashboard = document.getElementById('content-dashboard');
     if (contentDashboard && !contentDashboard.classList.contains('hidden')) {

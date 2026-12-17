@@ -6,6 +6,25 @@
 
 ## [Unreleased] — V8.0
 
+### Phase 3b — 17/12/2026: Dashboard "Tổng quan" mới + điều hướng lại
+
+#### Added
+- Tab **Tổng quan** là màn mặc định sau đăng nhập (D6): lời chào theo giờ + tên user, ngày Việt Nam, chọn kỳ nhanh (Hôm nay/7 ngày/Tháng này/Tất cả — lưu localStorage)
+- 5 KPI theo D7: Tổng thu, Tổng chi, Dòng tiền ròng, Doanh thu bán hàng, LN gộp (COGS) — tất cả qua `computeFinancials()`
+- Biểu đồ Thu−Chi 14 ngày gần nhất (bar) + Cơ cấu chi (doughnut + custom legend có %) — Chart.js, đúng màu dark mode, render lại khi đổi theme
+- Widget Giao dịch gần (5) + Cảnh báo kho (hết hàng/sắp hết ≤10) với empty-state; nút drill-down "Xem tất cả" / "Xem kho"
+- File mới `js/overview.js` (~250 dòng); `window.renderOverview()` gọi khi: switchTab, renderAll (data về), toggleTheme
+- KPI màu chữ âm (rose) khi dòng tiền ròng < 0
+
+#### Changed
+- Điều hướng theo 3.4: sidebar = Tổng quan · POS · Giao dịch · Sản phẩm & Kho · Kế hoạch · Khuyến mại · Báo cáo & AI · Cài đặt; bottom mobile = Tổng quan · Bán hàng · Sản phẩm · Giao dịch · Xem thêm
+- "Báo cáo & AI" (tab dashboard cũ) chuyển vào more-menu mobile; nhãn "Lịch sử" → "Giao dịch", "Sản phẩm" → "Sản phẩm & Kho"
+- page-title đồng bộ; SW precache thêm overview.js
+
+#### Verified (Playwright headless)
+- Nav mới + more-menu link Báo cáo & AI ✓; switchTab('overview') panel hiện ✓; greeting/empty-state ✓
+- KPI với data giả: 500.000/200.000/300.000/500.000 ₫ ✓; XSS mock `<b>inject</b>` bị escape ✓; cảnh báo kho ✓; legend cơ cấu chi ✓
+
 ### Phase 3a — 17/12/2026: Design system thuần thay Tailwind CDN + a11y nền
 
 #### Added

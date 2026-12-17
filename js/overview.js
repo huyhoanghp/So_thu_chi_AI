@@ -1,0 +1,251 @@
+// --- OVERVIEW (TỔNG QUAN) — màn mặc định (D6/D7) ---
+// KPI qua computeFinancials (nguồn sự thật duy nhất); charts Chart.js; esc() mọi dữ liệu người dùng.
+
+(function () {
+    let trendChart = null, expensePie = null;
+    const LOW_STOCK_THRESHOLD = 10;
+
+    const getRange = () => localStorage.getItem('ov_range') || 'day';
+    const setRange = (r) => localStorage.setItem('ov_range', r);
+
+    function filterByRange(txs, range) {
+        if (range === 'all') return txs;
+        const now = new Date();
+        return txs.filter(t => {
+            const d = window.parseDate(t.createdAt || t.date);
+            if (isNaN(d.getTime())) return false;
+            if (range === 'day') {
+                return window.toDateInputVN(d) === window.getTodayVN();
+            }
+            if (range === 'week') {
+                const diff = (now - d) / (1000 * 60 * 60 * 24);
+                return diff <= 7 && diff >= 0;
+            }
+            if (range === 'month') {
+                return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+            }
+            return true;
+        });
+    }
+
+    function updateGreeting() {
+        const el = document.getElementById('overview-greeting');
+        if (!el) return;
+        const h = new Date().getHours();
+        const part = h < 11 ? 'buổi sáng' : (h < 14 ? 'buổi trưa' : (h < 18 ? 'buổi chiều' : 'buổi tối'));
+        const name = (document.getElementById('user-name')?.textContent || '').trim();
+        el.textContent = `Chào ${part}${name ? ', ' + name : ''}!`;
+        const dateEl = document.getElementById('overview-date');
+        if (dateEl) dateEl.textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: window.TZ_VN });
+    }
+
+    function renderKPIs(txs) {
+        const fin = window.computeFinancials(txs);
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = window.formatCurrency(v); };
+        set('ov-income', fin.totalIncome);
+        set('ov-expense', fin.totalExpense);
+        set('ov-net', fin.netCashflow);
+        set('ov-sales', fin.salesRevenue);
+        set('ov-gross', fin.grossProfit);
+        const netEl = document.getElementById('ov-net');
+        if (netEl) netEl.classList.toggle('text-rose-600', fin.netCashflow < 0);
+    }
+
+    function renderTrendChart(isDark) {
+        const ctx = document.getElementById('ov-trend-chart');
+        if (!ctx || typeof Chart === 'undefined') return;
+        if (trendChart) { trendChart.destroy(); trendChart = null; }
+
+        const byDate = {};
+        (window.transactions || []).forEach(t => {
+            const d = window.parseDate(t.createdAt || t.date);
+            if (isNaN(d.getTime())) return;
+            const key = window.toDateInputVN(d);
+            if (!byDate[key]) byDate[key] = { income: 0, expense: 0 };
+            byDate[key][t.type === 'income' ? 'income' : 'expense'] += Math.round(Number(t.amount) || 0);
+        });
+        const dates = Object.keys(byDate).sort().slice(-14);
+        const emptyEl = ctx.parentElement?.querySelector('.ov-empty');
+        if (emptyEl) emptyEl.remove();
+        if (dates.length === 0) {
+            ctx.style.display = 'none';
+            const parent = ctx.parentElement;
+            if (parent) {
+                const empty = document.createElement('div');
+                empty.className = 'ov-empty absolute inset-0 flex items-center justify-center text-xs text-slate-400';
+                empty.textContent = 'Chưa có dữ liệu thu chi';
+                parent.appendChild(empty);
+            }
+            return;
+        }
+        ctx.style.display = '';
+        const labels = dates.map(k => {
+            const [y, m, dd] = k.split('-');
+            return `${dd}/${m}`;
+        });
+
+        trendChart = new Chart(ctx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [
+                    { label: 'Thu', data: dates.map(k => byDate[k].income), backgroundColor: isDark ? 'rgba(16,185,129,0.7)' : 'rgba(16,185,129,0.85)', borderRadius: 6, maxBarThickness: 22 },
+                    { label: 'Chi', data: dates.map(k => byDate[k].expense), backgroundColor: isDark ? 'rgba(244,63,94,0.65)' : 'rgba(244,63,94,0.8)', borderRadius: 6, maxBarThickness: 22 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: isDark ? '#94a3b8' : '#64748b', boxWidth: 12, font: { size: 11 } } },
+                    tooltip: {
+                        backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
+                        titleColor: isDark ? '#e2e8f0' : '#1e293b', bodyColor: isDark ? '#94a3b8' : '#475569',
+                        padding: 10, cornerRadius: 10,
+                        callbacks: { label: c => ` ${c.dataset.label}: ${window.formatCurrency(c.parsed.y)}` }
+                    }
+                },
+                scales: {
+                    x: { ticks: { color: isDark ? '#64748b' : '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+                    y: { ticks: { color: isDark ? '#64748b' : '#94a3b8', font: { size: 10 }, callback: v => window.formatCurrency(v) }, grid: { color: isDark ? 'rgba(30,41,59,0.5)' : 'rgba(226,232,240,0.6)' }, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    function renderExpensePie(txs, isDark) {
+        const ctx = document.getElementById('ov-expense-pie');
+        const legendEl = document.getElementById('ov-expense-legend');
+        if (!ctx) return;
+        if (expensePie) { expensePie.destroy(); expensePie = null; }
+
+        const expenses = txs.filter(t => t.type === 'expense');
+        if (expenses.length === 0) {
+            if (legendEl) legendEl.innerHTML = '<div class="col-span-2 text-center text-slate-400 py-4 text-xs">Không có khoản chi trong kỳ</div>';
+            return;
+        }
+        const byCat = expenses.reduce((acc, t) => {
+            const cat = t.category || 'Khác';
+            acc[cat] = (acc[cat] || 0) + Math.round(Number(t.amount) || 0);
+            return acc;
+        }, {});
+        const colors = ['#ef4444', '#f97316', '#eab308', '#ec4899', '#8b5cf6', '#a855f7', '#f43f5e', '#14b8a6'];
+        const labels = Object.keys(byCat);
+        const total = Object.values(byCat).reduce((s, v) => s + v, 0);
+
+        expensePie = new Chart(ctx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels,
+                datasets: [{
+                    data: Object.values(byCat),
+                    backgroundColor: labels.map((_, i) => colors[i % colors.length] + (isDark ? 'cc' : 'dd')),
+                    borderColor: isDark ? '#0f172a' : '#ffffff',
+                    borderWidth: isDark ? 3 : 2,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
+                        titleColor: isDark ? '#e2e8f0' : '#1e293b', bodyColor: isDark ? '#94a3b8' : '#475569',
+                        padding: 10, cornerRadius: 10,
+                        callbacks: { label: c => ` ${window.formatCurrency(c.parsed)} (${total ? ((c.parsed / total) * 100).toFixed(1) : 0}%)` }
+                    }
+                },
+                cutout: '65%'
+            }
+        });
+        if (legendEl) {
+            legendEl.innerHTML = labels.map((cat, i) => `
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[i % colors.length]}"></span>
+                    <span class="truncate" title="${window.esc(cat)}">${window.esc(cat)}</span>
+                    <span class="ml-auto font-bold whitespace-nowrap">${((byCat[cat] / total) * 100).toFixed(0)}%</span>
+                </div>`).join('');
+        }
+    }
+
+    function renderRecentTx() {
+        const el = document.getElementById('ov-recent-tx');
+        if (!el) return;
+        const recent = [...(window.transactions || [])]
+            .sort((a, b) => (window.parseDate(b.createdAt || b.date)) - (window.parseDate(a.createdAt || a.date)))
+            .slice(0, 5);
+        if (recent.length === 0) {
+            el.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">Chưa có giao dịch nào. Nhấn nút + để thêm.</div>';
+            return;
+        }
+        el.innerHTML = recent.map(t => {
+            const isIncome = t.type === 'income';
+            const title = t.note ? t.note : (t.category || (isIncome ? 'Thu' : 'Chi'));
+            const dateStr = window.formatDisplayDateTime(t.createdAt, t.date);
+            return `
+                <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800/50 transition">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isIncome ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="${isIncome ? 'M12 19V5m0 0l-7 7m7-7l7 7' : 'M12 5v14m0 0l7-7m-7 7l-7-7'}" /></svg>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold truncate">${window.esc(title)}</p>
+                        <p class="text-[11px] text-slate-400">${window.esc(dateStr)}</p>
+                    </div>
+                    <p class="text-sm font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600 dark:text-emerald-500' : 'text-rose-600 dark:text-rose-500'}">${isIncome ? '+' : '−'}${window.formatCurrency(t.amount)}</p>
+                </div>`;
+        }).join('');
+    }
+
+    function renderStockAlerts() {
+        const el = document.getElementById('ov-stock-alerts');
+        if (!el) return;
+        const low = (window.products || [])
+            .filter(p => Number(p.stock) <= LOW_STOCK_THRESHOLD)
+            .sort((a, b) => Number(a.stock) - Number(b.stock))
+            .slice(0, 5);
+        if (low.length === 0) {
+            el.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">Tồn kho ổn định. Không sản phẩm nào sắp hết hàng.</div>';
+            return;
+        }
+        el.innerHTML = low.map(p => {
+            const out = Number(p.stock) <= 0;
+            return `
+                <div class="flex items-center gap-3 p-2 rounded-xl ${out ? 'bg-rose-500/5' : 'bg-amber-500/5'}">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0 ${out ? 'bg-rose-500' : 'bg-amber-500'}"></span>
+                    <p class="text-sm font-semibold truncate flex-1">${window.esc(p.name)}</p>
+                    <span class="text-xs font-bold whitespace-nowrap ${out ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}">${out ? 'Hết hàng' : `Còn ${p.stock}`}</span>
+                </div>`;
+        }).join('');
+    }
+
+    window.renderOverview = function () {
+        updateGreeting();
+        const range = getRange();
+        document.querySelectorAll('#overview-range-pills .report-pill').forEach(btn => {
+            const active = btn.dataset.ovRange === range;
+            btn.classList.toggle('bg-brand-500/10', active);
+            btn.classList.toggle('border-brand-500', active);
+            btn.classList.toggle('text-brand-600', active);
+            btn.classList.toggle('dark:text-brand-400', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        const txs = filterByRange(window.transactions || [], range);
+        renderKPIs(txs);
+        const isDark = document.documentElement.classList.contains('dark');
+        renderTrendChart(isDark);
+        renderExpensePie(txs, isDark);
+        renderRecentTx();
+        renderStockAlerts();
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('#overview-range-pills .report-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setRange(btn.dataset.ovRange);
+                window.renderOverview();
+            });
+        });
+        document.getElementById('ov-view-all-tx')?.addEventListener('click', () => window.switchTab('history'));
+        document.getElementById('ov-view-stock')?.addEventListener('click', () => window.switchTab('products'));
+    });
+})();
