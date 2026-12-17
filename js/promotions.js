@@ -282,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const promotionForm = document.getElementById('promotion-form');
 
     addPromotionBtn?.addEventListener('click', () => window.openPromotionModal());
-    searchPromotionsInput?.addEventListener('input', window.renderPromotions);
+    searchPromotionsInput?.addEventListener('input', window.debounce(() => window.renderPromotions(), 300));
     promotionForm?.addEventListener('submit', window.handlePromotionFormSubmit);
     
     promotionForm?.querySelectorAll('.cancel-btn').forEach(btn => {

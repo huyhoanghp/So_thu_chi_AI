@@ -12,9 +12,23 @@ window.switchTab = function(tab) {
         settings: document.getElementById('content-settings')
     };
 
-    // Hide all panels
-    Object.values(panels).forEach(panel => {
-        if (panel) panel.classList.add('hidden');
+    // Hide all panels + giải phóng DOM list lớn ở tab rời đi (hiệu năng 3f — render lại khi quay lại)
+    const LAZY_CLEAR = {
+        history: ['transaction-list'],
+        pos: ['pos-product-grid'],
+        products: ['product-list'],
+        plan: ['plan-list'],
+        promotions: ['promotion-list']
+    };
+    Object.entries(panels).forEach(([name, panel]) => {
+        if (!panel) return;
+        if (name !== tab && !panel.classList.contains('hidden')) {
+            (LAZY_CLEAR[name] || []).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = '';
+            });
+        }
+        panel.classList.add('hidden');
     });
 
     // Reset active styles on tabs
@@ -26,7 +40,7 @@ window.switchTab = function(tab) {
     tabSelectors.forEach(selector => {
         const el = document.querySelector(selector);
         if (!el) return;
-        el.classList.remove('bg-brand-50', 'text-brand-600', 'dark:bg-brand-900/20', 'dark:text-brand-400', 'font-bold');
+        el.classList.remove('bg-brand-50', 'text-brand-600', 'dark:bg-brand-900/20', 'dark:text-brand-400', 'font-bold', 'rounded-xl');
         el.classList.add('text-gray-500', 'dark:text-slate-400');
         el.removeAttribute('aria-current');
     });
@@ -45,7 +59,7 @@ window.switchTab = function(tab) {
     const bottomEl = document.getElementById(`bottom-tab-${tab}`);
     if (bottomEl) {
         bottomEl.classList.remove('text-gray-500', 'dark:text-slate-400');
-        bottomEl.classList.add('text-brand-600', 'dark:text-brand-400', 'font-bold');
+        bottomEl.classList.add('text-brand-600', 'dark:text-brand-400', 'font-bold', 'bg-brand-50', 'dark:bg-brand-900/20', 'rounded-xl');
         bottomEl.setAttribute('aria-current', 'page');
     }
 
@@ -151,19 +165,24 @@ window.renderAll = function() {
     if (marginValueEl) marginValueEl.textContent = `${fin.margin.toFixed(1)}%`;
     if (exportXlsxBtn) exportXlsxBtn.disabled = searchedTransactions.length === 0;
 
-    window.renderTransactionList(searchedTransactions);
-    window.renderPlanList(searchedPlans);
-    window.renderProductList(searchedProducts);
-    window.renderPromotions();
-    window.renderPOSProducts();
+    // Hiệu năng (3f): chỉ re-render tab ĐANG MỞ — tab ẩn sẽ render khi switchTab vào
+    const activeTab = ['overview', 'pos', 'plan', 'products', 'history', 'promotions', 'dashboard', 'settings']
+        .find(t => { const el = document.getElementById('content-' + t); return el && !el.classList.contains('hidden'); });
+
+    if (activeTab === 'history') window.renderTransactionList(searchedTransactions);
+    if (activeTab === 'plan') window.renderPlanList(searchedPlans);
+    if (activeTab === 'products') window.renderProductList(searchedProducts);
+    if (activeTab === 'promotions') window.renderPromotions();
+    if (activeTab === 'pos') window.renderPOSProducts();
+    if (activeTab === 'settings') window.renderSettingsCategories();
 
     const contentOverview = document.getElementById('content-overview');
-    if (contentOverview && !contentOverview.classList.contains('hidden')) {
+    if (activeTab === 'overview' && contentOverview && !contentOverview.classList.contains('hidden')) {
         window.renderOverview();
     }
 
     const contentDashboard = document.getElementById('content-dashboard');
-    if (contentDashboard && !contentDashboard.classList.contains('hidden')) {
+    if (activeTab === 'dashboard' && contentDashboard && !contentDashboard.classList.contains('hidden')) {
         window.renderReports();
     }
 };

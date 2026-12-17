@@ -728,9 +728,9 @@ document.addEventListener('DOMContentLoaded', () => {
     importQuantityInput?.addEventListener('input', window.handleImportQuantityChange);
     
     exportXlsxBtn?.addEventListener('click', window.exportToXLSX);
-    searchHistoryInput?.addEventListener('input', () => {
+    searchHistoryInput?.addEventListener('input', window.debounce(() => {
         if (window.renderAll) window.renderAll();
-    });
+    }, 300));
 
     const historyRange = document.getElementById('history-range');
     const historyCustomDateRange = document.getElementById('history-custom-date-range');

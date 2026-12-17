@@ -6,6 +6,29 @@
 
 ## [Unreleased] — V8.0
 
+### Phase 3f — 17/12/2026: Hiệu năng toàn diện + mobile UX (POS fit, menu, lag)
+
+#### Fixed — Hiệu năng (audit Playwright: 15.006 DOM nodes, 44 backdrop-filter, overview 302ms)
+- `renderAll()` giờ **chỉ re-render tab đang mở** — trước đây mỗi snapshot Firestore re-render cả 8 tab (nguyên nhân lag chính)
+- **Lazy-clear DOM**: rời tab → list lớn (POS 300 card, lịch sử 500 dòng...) được giải phóng; quay lại render lại trong <100ms. DOM khi dùng 1 tab: 15.006 → **~1.100 nodes**
+- Debounce 300ms cho 5 ô search (POS, sản phẩm, lịch sử, kế hoạch, khuyến mại) — không còn render mỗi phím
+- Overview: chart chỉ vẽ lại khi dữ liệu đổi (signature range+số lượng+id đầu/cuối) — lần 2 vào tab 486ms → **108ms**
+- POS render bằng DocumentFragment (1 lần reflow thay 300)
+- Giảm blur: modal glass 24→14px (dark 32→20), blob 130→110px (44 phần tử backdrop-filter chỉ vài phần tử visible tốn GPU)
+- Cache bump: `?v=8.3`, `sothuchi-v8-cache-v3`
+
+#### Fixed — POS fit điện thoại (card 133px chật)
+- Card sản phẩm compact trên mobile: ảnh 128→80px, padding/gap 16→10px, giá text-sm, tên 13px 2 dòng, thêm hiệu ứng nhấn `active:scale-95`
+- **Mini bar giỏ hàng nổi** trên mobile (bottom-62px): số món + tổng tiền, bấm → cuộn tới giỏ — không phải cuộn tìm giỏ sau mỗi lần thêm món; ẩn khi giỏ trống/rời tab
+
+#### Fixed — Menu tương tác
+- Bottom nav: nhãn 10→11px, tab active có nền pill `bg-brand-50` + `aria-current` rõ ràng
+- Sidebar mobile: thêm **backdrop mờ** — chạm ra ngoài để đóng (trước đây chỉ có nút ✕)
+
+#### Verified (Playwright mobile 360/390px)
+- POS không tràn ngang; card 136×206; cartbar hiển thị "2 món / 21.000 ₫" → ẩn khi hủy giỏ ✓
+- Sidebar mở/backdrop đóng ✓; bottom tab 74×47 + active pill ✓; search debounce 1ms khi gõ nhanh ✓
+
 ### Phase 3e — 17/12/2026: Chống pull-to-refresh + thông báo phiên bản mới + version trong app
 
 #### Added

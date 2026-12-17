@@ -50,6 +50,12 @@ window.esc = (val) => String(val == null ? '' : val)
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
+// Debounce — dùng cho search input (hiệu năng, 3f)
+window.debounce = (fn, wait = 300) => {
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); };
+};
+
 // --- Timezone helpers (mặc định Asia/Ho_Chi_Minh, tránh lệch ngày lúc nửa đêm do UTC) ---window.TZ_VN = 'Asia/Ho_Chi_Minh';
 window.getTodayVN = function() {
     return new Date().toLocaleDateString('en-CA', { timeZone: window.TZ_VN });

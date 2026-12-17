@@ -3,6 +3,7 @@
 
 (function () {
     let trendChart = null, expensePie = null;
+    let lastChartSig = null;
     const LOW_STOCK_THRESHOLD = 10;
 
     const getRange = () => localStorage.getItem('ov_range') || 'day';
@@ -231,9 +232,16 @@
         });
         const txs = filterByRange(window.transactions || [], range);
         renderKPIs(txs);
-        const isDark = document.documentElement.classList.contains('dark');
-        renderTrendChart(isDark);
-        renderExpensePie(txs, isDark);
+
+        // Chart chỉ vẽ lại khi dữ liệu thực sự đổi (hiệu năng 3f)
+        const sig = `${range}:${txs.length}:${(txs[0]?.id || '')}:${(txs[txs.length - 1]?.id || '')}:${document.documentElement.classList.contains('dark')}`;
+        if (sig !== lastChartSig) {
+            lastChartSig = sig;
+            const isDark = document.documentElement.classList.contains('dark');
+            renderTrendChart(isDark);
+            renderExpensePie(txs, isDark);
+        }
+
         renderRecentTx();
         renderStockAlerts();
     };

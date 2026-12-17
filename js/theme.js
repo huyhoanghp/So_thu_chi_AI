@@ -56,20 +56,29 @@ document.addEventListener('DOMContentLoaded', () => {
     themeToggleBtn?.addEventListener('click', window.toggleTheme);
     mobileThemeToggleBtn?.addEventListener('click', window.toggleTheme);
 
-    // Mobile Sidebar Drawer
+    // Mobile Sidebar Drawer (có backdrop chạm để đóng — 3f)
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');
     const sidebarEl = document.querySelector('aside');
-    
+    const sidebarBackdrop = document.getElementById('mobile-sidebar-backdrop');
+
+    const setSidebarOpen = (open) => {
+        if (!sidebarEl) return;
+        sidebarEl.classList.toggle('hidden', !open);
+        sidebarEl.classList.toggle('flex', open);
+        sidebarBackdrop?.classList.toggle('hidden', !open);
+    };
+
     mobileMenuBtn?.addEventListener('click', () => {
-        sidebarEl?.classList.toggle('hidden');
-        sidebarEl?.classList.toggle('flex');
+        const willOpen = sidebarEl?.classList.contains('hidden');
+        setSidebarOpen(willOpen);
     });
+
+    sidebarBackdrop?.addEventListener('click', () => setSidebarOpen(false));
 
     sidebarEl?.addEventListener('click', (e) => {
         if (e.target.closest('a')) {
             if (window.innerWidth < 768) {
-                sidebarEl.classList.add('hidden');
-                sidebarEl.classList.remove('flex');
+                setSidebarOpen(false);
             }
         }
     });

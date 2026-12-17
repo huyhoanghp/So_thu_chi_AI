@@ -137,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
     completePlanForm?.addEventListener('submit', window.handleCompletePlanSubmit);
     completePlanForm?.querySelectorAll('.cancel-btn').forEach(btn => btn.addEventListener('click', window.closeCompletePlanModal));
     
-    searchPlanInput?.addEventListener('input', () => {
+    searchPlanInput?.addEventListener('input', window.debounce(() => {
         if (window.renderAll) window.renderAll();
-    });
+    }, 300));
 });

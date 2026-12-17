@@ -16,13 +16,14 @@ window.renderPOSProducts = function() {
     });
 
     posProductGrid.innerHTML = '';
+    const frag = document.createDocumentFragment();
     if (posEmptyState) {
         posEmptyState.style.display = source.length === 0 ? 'block' : 'none';
     }
 
     source.forEach(product => {
         const div = document.createElement('div');
-        div.className = 'product-card bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800/80 p-4 rounded-2xl shadow-sm flex flex-col justify-between hover:shadow-md transition duration-200';
+        div.className = 'product-card bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800/80 p-2.5 sm:p-4 rounded-2xl shadow-sm flex flex-col justify-between hover:shadow-md transition duration-200 active:scale-95';
         div.dataset.productId = product.id;
         
         const isOutOfStock = product.stock <= 0;
@@ -34,17 +35,17 @@ window.renderPOSProducts = function() {
 
         div.innerHTML = `
             <div>
-                <div class="relative h-28 w-full bg-slate-100 dark:bg-slate-800 rounded-xl mb-3 flex items-center justify-center text-slate-400 overflow-hidden">
+                <div class="relative h-20 sm:h-28 w-full bg-slate-100 dark:bg-slate-800 rounded-xl mb-2 sm:mb-3 flex items-center justify-center text-slate-400 overflow-hidden">
                     ${imageHtml}
                     <!-- Badge count (+X) -->
                     <div class="pos-badge absolute top-2 right-2 bg-brand-600 text-white text-[11px] font-extrabold w-6 h-6 rounded-full flex items-center justify-center shadow-md opacity-0 transition-all duration-200 transform scale-75"></div>
                 </div>
-                <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm line-clamp-2">${window.esc(product.name)}</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tồn kho: <span class="${stockColor} font-semibold">${isOutOfStock ? 'Hết hàng' : product.stock}</span></p>
+                <h4 class="font-bold text-slate-800 dark:text-slate-200 text-[13px] sm:text-sm leading-snug line-clamp-2">${window.esc(product.name)}</h4>
+                <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">Tồn: <span class="${stockColor} font-semibold">${isOutOfStock ? 'Hết' : product.stock}</span></p>
             </div>
-            <div class="mt-4 flex items-center justify-between gap-2">
-                <span class="text-emerald-600 dark:text-emerald-400 font-extrabold text-base">${window.formatCurrency(product.sellingPrice)}</span>
-                <button class="bg-brand-600 hover:bg-brand-700 text-white font-bold p-2 rounded-xl transition flex items-center justify-center shadow-sm disabled:opacity-50" ${isOutOfStock ? 'disabled' : ''} title="Thêm vào giỏ">
+            <div class="mt-2 sm:mt-4 flex items-center justify-between gap-1.5 sm:gap-2">
+                <span class="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm sm:text-base">${window.formatCurrency(product.sellingPrice)}</span>
+                <button class="bg-brand-600 hover:bg-brand-700 text-white font-bold p-2 rounded-xl transition flex items-center justify-center shadow-sm disabled:opacity-50" ${isOutOfStock ? 'disabled' : ''} title="Thêm vào giỏ" aria-label="Thêm ${window.esc(product.name)} vào giỏ">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>
                 </button>
             </div>
@@ -62,8 +63,10 @@ window.renderPOSProducts = function() {
             });
         }
 
-        posProductGrid.appendChild(div);
+        frag.appendChild(div);
     });
+
+    posProductGrid.appendChild(frag);
 
     if (window.updatePOSProductBadges) window.updatePOSProductBadges();
 };
@@ -182,6 +185,19 @@ window.renderCart = function() {
 
     cartItemsList.innerHTML = '';
     const calc = window.calculateCart();
+
+    // Mini bar giỏ hàng trên mobile (3f) — cập nhật + toggle
+    const cartbar = document.getElementById('pos-cartbar');
+    if (cartbar) {
+        const inPos = document.getElementById('content-pos') && !document.getElementById('content-pos').classList.contains('hidden');
+        if (calc.items.length > 0 && inPos) {
+            document.getElementById('pos-cartbar-count').textContent = `${calc.items.reduce((s, i) => s + i.quantity, 0)} món`;
+            document.getElementById('pos-cartbar-total').textContent = window.formatCurrency(calc.total);
+            cartbar.classList.remove('hidden');
+        } else {
+            cartbar.classList.add('hidden');
+        }
+    }
 
     if (calc.items.length === 0) {
         cartItemsList.innerHTML = '<li class="text-center py-8 text-slate-400 text-xs">Giỏ hàng trống</li>';
@@ -501,7 +517,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const quickAddPOSBtn = document.getElementById('pos-quick-add-btn');
     const quickAddPOSForm = document.getElementById('quick-add-pos-form');
 
-    searchPosInput?.addEventListener('input', window.renderPOSProducts);
+    searchPosInput?.addEventListener('input', window.debounce(() => window.renderPOSProducts(), 300));
+    document.getElementById('pos-cartbar')?.addEventListener('click', () => {
+        document.getElementById('pos-cart-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     clearCartBtn?.addEventListener('click', window.clearCart);
     checkoutBtn?.addEventListener('click', window.checkoutCart);
     receiptCloseBtn?.addEventListener('click', window.closeReceiptModal);

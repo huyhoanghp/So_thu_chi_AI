@@ -237,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addProductBtn?.addEventListener('click', () => window.openProductModal('add'));
     productForm?.addEventListener('submit', window.handleProductFormSubmit);
     productForm?.querySelectorAll('.cancel-btn').forEach(btn => btn.addEventListener('click', window.closeProductModal));
-    searchProductsInput?.addEventListener('input', () => {
+    searchProductsInput?.addEventListener('input', window.debounce(() => {
         if (window.renderAll) window.renderAll();
-    });
+    }, 300));
 });
