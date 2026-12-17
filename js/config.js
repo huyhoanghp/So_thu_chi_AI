@@ -38,6 +38,66 @@ window.categories = JSON.parse(localStorage.getItem('user_categories')) || {
 // Formatting Utilities
 window.formatCurrency = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n || 0);
 
+// --- Timezone helpers (mặc định Asia/Ho_Chi_Minh, tránh lệch ngày lúc nửa đêm do UTC) ---
+window.TZ_VN = 'Asia/Ho_Chi_Minh';
+window.getTodayVN = function() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: window.TZ_VN });
+};
+window.toDateInputVN = function(d) {
+    const date = (d instanceof Date) ? d : window.parseDate(d);
+    if (isNaN(date.getTime())) return '';
+    return date.toLocaleDateString('en-CA', { timeZone: window.TZ_VN });
+};
+
+// --- Finance Engine: nguồn sự thật duy nhất cho các chỉ số tiền ---
+// Phân biệt rõ: tổng thu, tổng chi, dòng tiền ròng, doanh thu bán hàng, COGS, LN gộp
+window.computeFinancials = function(txs) {
+    let totalIncome = 0, totalExpense = 0, posRevenue = 0, salesRevenue = 0, cogs = 0;
+    let grossProfit = 0, txMissingCost = 0, posCount = 0, posDiscount = 0;
+
+    (txs || []).forEach(t => {
+        const amount = Math.round(Number(t.amount) || 0);
+        if (t.type === 'income') {
+            totalIncome += amount;
+            if (t.isPos) {
+                posRevenue += amount;
+                posCount++;
+                posDiscount += Math.round(Number(t.discountAmount) || 0);
+            }
+            if (t.isPos || t.productId) salesRevenue += amount;
+
+            if (Array.isArray(t.items) && t.items.length > 0) {
+                // Giá vốn chụp tại thời điểm bán (snapshot từng dòng hàng)
+                t.items.forEach(it => {
+                    const qty = Number(it.quantity) || 0;
+                    if (it.productId && !String(it.productId).startsWith('quick_')) {
+                        cogs += Math.round((Number(it.costPrice) || 0) * qty);
+                    }
+                });
+            } else if (t.productId && !t.exportZero) {
+                // Giao dịch thủ công liên kết sản phẩm: chưa có snapshot giá vốn
+                txMissingCost++;
+            }
+        } else if (t.type === 'expense') {
+            totalExpense += amount;
+        }
+    });
+
+    // LN gộp = doanh thu dòng hàng (đã trừ KM) − giá vốn snapshot
+    (txs || []).forEach(t => {
+        if (t.type === 'income' && Array.isArray(t.items) && t.items.length > 0) {
+            t.items.forEach(it => { grossProfit += Math.round(Number(it.total) || 0); });
+        }
+    });
+    grossProfit -= cogs;
+
+    const netCashflow = totalIncome - totalExpense;
+    const aov = posCount ? Math.round(posRevenue / posCount) : 0;
+    const margin = totalIncome ? (netCashflow / totalIncome) * 100 : 0;
+
+    return { totalIncome, totalExpense, netCashflow, posRevenue, salesRevenue, cogs, grossProfit, aov, margin, posDiscount, posCount, txMissingCost };
+};
+
 window.parseDate = (val) => {
     if (!val) return new Date(NaN);
     if (val instanceof Date) return val;
@@ -79,13 +139,17 @@ window.showToast = (message, type = "success") => {
 
 window.showError = (msg) => {
     console.error(msg);
+    // Hiện lỗi trong loading-overlay tạm thời rồi khôi phục — không khóa màn hình vĩnh viễn
     const loadingOverlay = document.getElementById('loading-overlay');
-    if (loadingOverlay) {
-        loadingOverlay.innerHTML = `<p class="text-red-500 p-4 text-center">${msg}</p>`;
-        loadingOverlay.style.display = 'flex';
-    } else {
-        window.showToast(msg, "error");
+    if (loadingOverlay && loadingOverlay.style.display !== 'none') {
+        const originalContent = loadingOverlay.innerHTML;
+        loadingOverlay.innerHTML = `<p class="text-red-500 p-4 text-center font-semibold">${String(msg).replace(/</g, '&lt;')}</p>`;
+        setTimeout(() => {
+            loadingOverlay.innerHTML = originalContent;
+            loadingOverlay.style.display = 'none';
+        }, 5000);
     }
+    window.showToast(String(msg), "error");
 };
 
 // Global Firebase Init

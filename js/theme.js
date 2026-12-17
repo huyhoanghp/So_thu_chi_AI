@@ -160,12 +160,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // --- Logout Buttons ---
+    // --- Logout Buttons (thống nhất 1 hàm, dọn state/listener trong onAuthStateChanged) ---
     const logoutButtons = ['logout-btn', 'sidebar-logout-btn', 'bottom-logout-btn'];
     logoutButtons.forEach(id => {
         document.getElementById(id)?.addEventListener('click', (e) => {
             e.preventDefault();
-            if (window.auth) window.auth.signOut();
+            window.handleLogout();
         });
     });
 

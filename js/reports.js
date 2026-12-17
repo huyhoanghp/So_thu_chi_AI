@@ -143,29 +143,27 @@ window.renderOverviewReport = function(currentData, previousData) {
 
     if (!comparisonSection) return;
 
-    const currentIncome = currentData.filter(t => t.type === 'income').reduce((s, t) => s + (t.amount || 0), 0);
-    const currentExpense = currentData.filter(t => t.type === 'expense').reduce((s, t) => s + (t.amount || 0), 0);
-    const currentProfit = currentIncome - currentExpense;
-
-    const previousIncome = previousData.filter(t => t.type === 'income').reduce((s, t) => s + (t.amount || 0), 0);
-    const previousExpense = previousData.filter(t => t.type === 'expense').reduce((s, t) => s + (t.amount || 0), 0);
-    const previousProfit = previousIncome - previousExpense;
+    const currentFin = window.computeFinancials(currentData);
+    const previousFin = window.computeFinancials(previousData);
+    const currentProfit = currentFin.netCashflow;
+    const previousProfit = previousFin.netCashflow;
 
     if (reportRangeEl?.value !== 'all' && reportRangeEl?.value !== 'custom') {
         comparisonSection.innerHTML = `
-            ${createComparisonCardHTML('Doanh thu', currentIncome, previousIncome, false)}
-            ${createComparisonCardHTML('Chi phí', currentExpense, previousExpense, true)}
-            ${createComparisonCardHTML('Lợi nhuận', currentProfit, previousProfit, false)}
-            ${createComparisonCardHTML('Chiết khấu', currentData.reduce((s,t)=>s+(t.discountAmount||0),0), previousData.reduce((s,t)=>s+(t.discountAmount||0),0), true)}
+            ${createComparisonCardHTML('Doanh thu', currentFin.totalIncome, previousFin.totalIncome, false)}
+            ${createComparisonCardHTML('Chi phí', currentFin.totalExpense, previousFin.totalExpense, true)}
+            ${createComparisonCardHTML('Dòng tiền ròng', currentProfit, previousProfit, false)}
+            ${createComparisonCardHTML('Doanh thu bán hàng', currentFin.posRevenue, previousFin.posRevenue, false)}
+            ${createComparisonCardHTML('LN gộp bán hàng', currentFin.grossProfit, previousFin.grossProfit, false)}
+            ${createComparisonCardHTML('Chiết khấu', currentFin.posDiscount, previousFin.posDiscount, true)}
         `;
     } else {
         comparisonSection.innerHTML = '';
     }
 
-    // --- Calculate dynamic AOV & Margin ---
-    const posSales = currentData.filter(t => t.type === 'income' && t.isPos);
-    const currentAOV = posSales.length ? posSales.reduce((s, t) => s + (t.amount || 0), 0) / posSales.length : 0;
-    const currentMargin = currentIncome ? (currentProfit / currentIncome) * 100 : 0;
+    // --- Calculate dynamic AOV & Margin (từ Finance Engine) ---
+    const currentAOV = currentFin.aov;
+    const currentMargin = currentFin.margin;
 
     // Update KPIs on DOM
     const aovValueEl = document.getElementById('aov-value');
@@ -220,6 +218,7 @@ window.renderOverviewReport = function(currentData, previousData) {
 
     // --- Group currentData by Date for Sparklines and Cashflow Trend ---
     const dataByDate = currentData.reduce((acc, curr) => { 
+        if (!curr.date) return acc; // bỏ qua giao dịch thiếu ngày, tránh crash
         const date = curr.date.split('T')[0]; 
         if (!acc[date]) acc[date] = { income: 0, expense: 0, posRevenue: 0, posCount: 0 }; 
         acc[date][curr.type] += (curr.amount || 0); 
@@ -428,7 +427,7 @@ window.renderOverviewReport = function(currentData, previousData) {
                         order: 2
                     },
                     { 
-                        label: 'Lợi nhuận ròng', 
+                        label: 'Dòng tiền ròng',
                         data: profitData, 
                         type: 'line',
                         borderColor: '#38bdf8', 
@@ -572,7 +571,7 @@ window.renderProductPerformanceReports = function(source) {
 
     // Duyệt qua tất cả giao dịch trong khoảng thời gian được chọn
     source.forEach(tx => {
-        if (tx.type !== 'income') return;
+        if (tx.type !== 'income' || !tx.date) return;
         const txDate = tx.date.split('T')[0];
 
         if (tx.isPos && tx.items) {
@@ -688,7 +687,7 @@ window.renderProductPerformanceReports = function(source) {
                 data: {
                     labels: labels,
                     datasets: [{
-                        label: 'Lợi nhuận',
+                        label: 'LN gộp (ước tính)',
                         data: data,
                         backgroundColor: profitGradient,
                         borderColor: '#6366f1',
@@ -1085,9 +1084,9 @@ window.handleAiEntry = async function(e) {
     const dateInTwoDays = new Date(today);
     dateInTwoDays.setDate(dateInTwoDays.getDate() + 2);
 
-    const todayStr = today.toISOString().split('T')[0];
-    const tomorrowStr = tomorrow.toISOString().split('T')[0];
-    const dateInTwoDaysStr = dateInTwoDays.toISOString().split('T')[0];
+    const todayStr = window.getTodayVN();
+    const tomorrowStr = window.toDateInputVN(tomorrow);
+    const dateInTwoDaysStr = window.toDateInputVN(dateInTwoDays);
     const expenseCategoriesStr = window.categories.expense.join(', ');
 
     const prompt = `You are an expert Vietnamese financial assistant. Your task is to extract detailed information from a user's text and format it into a JSON object.
@@ -1241,7 +1240,7 @@ window.handleAiChatSubmit = async function(e) {
     // Sort all transactions chronologically
     const sortedAll = [...window.transactions].sort((a, b) => new Date(a.createdAt || a.date) - new Date(b.createdAt || b.date));
     const allTransactionDetails = sortedAll.map((t, idx) => {
-        const dateStr = t.date || (t.createdAt ? new Date(t.createdAt).toISOString().split('T')[0] : '');
+        const dateStr = t.date || (t.createdAt ? window.toDateInputVN(t.createdAt) : '');
         const typeStr = t.type === 'income' ? 'Thu' : 'Chi';
         const customerStr = t.customerName ? ` - Khách: ${t.customerName}` : '';
         const qtyStr = t.quantity ? ` (SL: ${t.quantity})` : '';
@@ -1251,7 +1250,7 @@ window.handleAiChatSubmit = async function(e) {
     const dataSummary = `BÁO CÁO CỦA KỲ ĐANG XEM (Kỳ lọc: ${activePeriod}):
 - Tổng thu trong kỳ: ${totalIncomeEl?.textContent || '0 ₫'}
 - Tổng chi trong kỳ: ${totalExpenseEl?.textContent || '0 ₫'}
-- Lợi nhuận ròng trong kỳ: ${netProfitEl?.textContent || '0 ₫'}
+- Dòng tiền ròng trong kỳ: ${netProfitEl?.textContent || '0 ₫'}
 
 TOÀN BỘ DANH SÁCH LỊCH SỬ GIAO DỊCH TRONG HỆ THỐNG:
 ${allTransactionDetails || 'Chưa ghi nhận giao dịch nào.'}`;

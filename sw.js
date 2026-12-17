@@ -200,7 +200,8 @@ async function sendScheduledReportFromServiceWorker() {
             return;
         }
 
-        const todayStr = now.toISOString().split('T')[0];
+        // Ngày theo múi giờ Việt Nam (không dùng toISOString/UTC)
+        const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
         const lastReportDate = await getItem('telegram_last_report_date');
 
         if (lastReportDate === todayStr) {

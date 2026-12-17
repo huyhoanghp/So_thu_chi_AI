@@ -233,6 +233,8 @@ window.renderCart = function() {
 };
 
 // Checkout Giỏ Hàng
+window._posPendingCheckoutKey = null;
+
 window.checkoutCart = async function() {
     if (window.cart.length === 0) return;
 
@@ -247,74 +249,122 @@ window.checkoutCart = async function() {
     const itemDescriptions = calc.items.map(i => `${i.quantity}x ${i.product.name}`).join(', ');
     const description = `Bán hàng (POS): ${itemDescriptions}`;
 
-    const executeCheckout = async () => {
+    const checkoutBtn = document.getElementById('pos-checkout-btn');
+
+    const executeCheckout = async (allowOversell) => {
+        if (checkoutBtn) { checkoutBtn.disabled = true; }
+
+        // Idempotency: retry cùng một ý định thanh toán dùng chung key
+        // → giao dịch thật sự đã ghi ở lần trước sẽ bị phát hiện, không tính tiền 2 lần
+        let checkoutKey = window._posPendingCheckoutKey;
+        if (!checkoutKey) {
+            checkoutKey = 'pos_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+            window._posPendingCheckoutKey = checkoutKey;
+        }
+
         try {
-            const batch = window.db.batch();
+            const todayStr = window.getTodayVN();
+            const nowIso = new Date().toISOString();
+            const txRef = window.transactionsCollection.doc();
 
-            // Record transaction
-            const newTxRef = window.transactionsCollection.doc();
-            const txData = {
-                type: 'income',
-                category: 'Bán hàng',
-                description: description,
-                amount: calc.total,
-                discountAmount: calc.totalDiscount,
-                date: new Date().toISOString().split('T')[0],
-                createdAt: new Date().toISOString(),
-                customerName: customerName,
-                customerNote: customerNote,
-                isPos: true,
-                items: calc.items.map(item => ({
-                    productId: item.product.id,
-                    productName: item.product.name,
-                    quantity: item.quantity,
-                    price: item.product.sellingPrice,
-                    costPrice: item.product.costPrice || 0,
-                    discount: item.discount,
-                    total: item.total,
-                    promoId: item.promoId || null,
-                    newStock: item.product.stock - item.quantity
-                }))
-            };
-            batch.set(newTxRef, txData);
+            await window.db.runTransaction(async (t) => {
+                // 1. Kiểm tra trùng: key này đã được ghi chưa (retry mù mạng)
+                const dupSnap = await t.get(
+                    window.transactionsCollection.where('checkoutKey', '==', checkoutKey).limit(1)
+                );
+                if (!dupSnap.empty) {
+                    const err = new Error('ALREADY_COMMITTED');
+                    err.code = 'ALREADY_COMMITTED';
+                    throw err;
+                }
 
-            // Deduct stock for each item (skip virtual quick sale items)
-            calc.items.forEach(item => {
-                if (item.product.id && !item.product.id.startsWith('quick_')) {
-                    const productRef = window.productsCollection.doc(item.product.id);
-                    batch.update(productRef, {
-                        stock: firebase.firestore.FieldValue.increment(-item.quantity)
+                // 2. Đọc tồn kho MỚI NHẤT tại thời điểm commit (chống oversell đa thiết bị)
+                const items = [];
+                for (const item of calc.items) {
+                    const isVirtual = item.product.id && String(item.product.id).startsWith('quick_');
+                    let newStock = null;
+                    if (!isVirtual) {
+                        const ref = window.productsCollection.doc(item.product.id);
+                        const doc = await t.get(ref);
+                        const currentStock = doc.exists ? (Number(doc.data().stock) || 0) : 0;
+                        newStock = currentStock - item.quantity;
+                        if (newStock < 0 && !allowOversell) {
+                            const err = new Error(`Tồn kho không đủ cho "${item.product.name}" (còn ${currentStock}).`);
+                            err.code = 'INSUFFICIENT_STOCK';
+                            throw err;
+                        }
+                        t.update(ref, { stock: newStock });
+                    }
+                    items.push({
+                        productId: item.product.id,
+                        productName: item.product.name,
+                        quantity: item.quantity,
+                        price: item.product.sellingPrice,
+                        costPrice: item.product.costPrice || 0,
+                        discount: item.discount,
+                        total: item.total,
+                        promoId: item.promoId || null,
+                        newStock: newStock
                     });
                 }
+
+                // 3. Ghi giao dịch + trừ kho trong cùng một giao dịch nguyên tử
+                const txData = {
+                    type: 'income',
+                    category: 'Bán hàng',
+                    description: description,
+                    amount: calc.total,
+                    discountAmount: calc.totalDiscount,
+                    date: todayStr,
+                    createdAt: nowIso,
+                    customerName: customerName,
+                    customerNote: customerNote,
+                    isPos: true,
+                    checkoutKey: checkoutKey,
+                    items: items
+                };
+                t.set(txRef, txData);
+                return txData;
             });
 
-            await batch.commit();
-
+            window._posPendingCheckoutKey = null;
             window.showToast("Thanh toán thành công!");
-            window.showReceipt(txData, calc.items);
+            window.showReceipt({ description, amount: calc.total, discountAmount: calc.totalDiscount, date: todayStr, createdAt: nowIso, customerName, customerNote }, calc.items);
             if (typeof window.sendTelegramPOSAlert === 'function') {
-                window.sendTelegramPOSAlert(txData);
+                window.sendTelegramPOSAlert({ description, amount: calc.total, discountAmount: calc.totalDiscount, date: todayStr, createdAt: nowIso, customerName, customerNote, items: calc.items.map(i => ({ productName: i.product.name, quantity: i.quantity, total: i.total })) });
             }
             if (typeof window.queueTelegramTxAlert === 'function') {
-                window.queueTelegramTxAlert('add', txData);
+                window.queueTelegramTxAlert('add', { description, amount: calc.total, discountAmount: calc.totalDiscount, date: todayStr, createdAt: nowIso, customerName, customerNote, isPos: true });
             }
             window.clearCart();
         } catch (err) {
-            window.showToast(`Lỗi thanh toán: ${err.message}`, "error");
+            if (err.code === 'ALREADY_COMMITTED') {
+                window._posPendingCheckoutKey = null;
+                window.showToast("Đơn này đã được ghi nhận trước đó — không tính tiền trùng.", "error");
+                window.clearCart();
+            } else if (err.code === 'INSUFFICIENT_STOCK') {
+                window._posPendingCheckoutKey = null;
+                window.showToast(err.message + " Vui lòng kiểm tra lại tồn kho.", "error");
+            } else {
+                // Giữ pendingCheckoutKey để retry sau khi có mạng không bị tính 2 lần
+                window.showToast(`Lỗi thanh toán: ${err.message}`, "error");
+            }
+        } finally {
+            if (checkoutBtn) { checkoutBtn.disabled = false; }
         }
     };
 
-    // Check stock issues
+    // Check stock issues (theo snapshot client — xác nhận chủ động của người bán)
     const stockIssues = calc.items.filter(i => i.quantity > i.product.stock);
     if (stockIssues.length > 0) {
         const issueNames = stockIssues.map(i => i.product.name).join(', ');
         window.openConfirmationModal(
             `Sản phẩm: ${issueNames} có số lượng bán vượt quá tồn kho. Bạn có chắc muốn tiếp tục không?`,
-            executeCheckout,
+            () => executeCheckout(true),
             "Vẫn bán"
         );
     } else {
-        await executeCheckout();
+        await executeCheckout(false);
     }
 };
 
@@ -411,11 +461,14 @@ window.closeQuickAddPOSModal = function() {
 window.handleQuickAddPOSSubmit = function(e) {
     e.preventDefault();
     const name = document.getElementById('quick-pos-name').value.trim();
-    const price = +document.getElementById('quick-pos-price').value || 0;
-    const qty = +document.getElementById('quick-pos-qty').value || 1;
+    const price = Math.round(+document.getElementById('quick-pos-price').value || 0);
+    const qty = Math.round(+document.getElementById('quick-pos-qty').value || 0);
 
     if (!name || price <= 0) {
         return window.showToast("Vui lòng nhập tên và giá bán hợp lệ.", "error");
+    }
+    if (!Number.isFinite(qty) || qty <= 0) {
+        return window.showToast("Số lượng phải là số nguyên dương.", "error");
     }
 
     const virtualProduct = {

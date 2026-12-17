@@ -122,14 +122,10 @@ window.renderAll = function() {
     const searchedTransactions = filterData(filteredHistoryTransactions, searchHistoryInput?.value || '');
     const searchedProducts = filterData(window.products, searchProductsInput?.value || '');
 
-    // Overview numbers
+    // Overview numbers — dùng Finance Engine (nguồn sự thật duy nhất)
     const { currentPeriodData } = window.getReportData();
-    const totalIncome = currentPeriodData.filter(t => t.type === 'income').reduce((s, t) => s + (t.amount || 0), 0);
-    const totalExpense = currentPeriodData.filter(t => t.type === 'expense').reduce((s, t) => s + (t.amount || 0), 0);
-    const posSales = currentPeriodData.filter(t => t.type === 'income' && t.isPos);
-    const totalAOV = posSales.length ? posSales.reduce((s, t) => s + (t.amount || 0), 0) / posSales.length : 0;
-    const margin = totalIncome ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0;
-    
+    const fin = window.computeFinancials(currentPeriodData);
+
     const totalIncomeEl = document.getElementById('total-income');
     const totalExpenseEl = document.getElementById('total-expense');
     const netProfitEl = document.getElementById('net-profit');
@@ -137,15 +133,15 @@ window.renderAll = function() {
     const marginValueEl = document.getElementById('margin-value');
     const exportXlsxBtn = document.getElementById('export-xlsx-btn');
 
-    if (totalIncomeEl) totalIncomeEl.textContent = window.formatCurrency(totalIncome);
-    if (totalExpenseEl) totalExpenseEl.textContent = window.formatCurrency(totalExpense);
+    if (totalIncomeEl) totalIncomeEl.textContent = window.formatCurrency(fin.totalIncome);
+    if (totalExpenseEl) totalExpenseEl.textContent = window.formatCurrency(fin.totalExpense);
     if (netProfitEl) {
-        netProfitEl.textContent = window.formatCurrency(totalIncome - totalExpense);
-        netProfitEl.classList.toggle('text-green-600', totalIncome - totalExpense >= 0);
-        netProfitEl.classList.toggle('text-red-600', totalIncome - totalExpense < 0);
+        netProfitEl.textContent = window.formatCurrency(fin.netCashflow);
+        netProfitEl.classList.toggle('text-green-600', fin.netCashflow >= 0);
+        netProfitEl.classList.toggle('text-red-600', fin.netCashflow < 0);
     }
-    if (aovValueEl) aovValueEl.textContent = window.formatCurrency(totalAOV);
-    if (marginValueEl) marginValueEl.textContent = `${margin.toFixed(1)}%`;
+    if (aovValueEl) aovValueEl.textContent = window.formatCurrency(fin.aov);
+    if (marginValueEl) marginValueEl.textContent = `${fin.margin.toFixed(1)}%`;
     if (exportXlsxBtn) exportXlsxBtn.disabled = searchedTransactions.length === 0;
 
     window.renderTransactionList(searchedTransactions);
@@ -163,8 +159,11 @@ window.renderAll = function() {
 window.listenForData = function() {
     if (!window.transactionsCollection || !window.plansCollection || !window.productsCollection || !window.promotionsCollection) return;
     const loadingOverlay = document.getElementById('loading-overlay');
-    
-    window.transactionsCollection.onSnapshot(snapshot => {
+
+    // Chống listener trùng khi đăng nhập lại/đổi user
+    window.cleanupUserSessionListeners();
+
+    window.firestoreUnsubscribes.push(window.transactionsCollection.onSnapshot(snapshot => {
         window.transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => {
                 const dateB = b.createdAt ? window.parseDate(b.createdAt) : window.parseDate(b.date);
@@ -174,9 +173,9 @@ window.listenForData = function() {
         setItem('transactions', window.transactions).catch(err => console.error("Error writing transactions to IndexedDB:", err));
         window.renderAll();
         if (loadingOverlay) loadingOverlay.style.display = 'none';
-    }, err => window.showError("Không thể tải lịch sử giao dịch: " + err.message));
+    }, err => window.showError("Không thể tải lịch sử giao dịch: " + err.message)));
 
-    window.plansCollection.onSnapshot(snapshot => {
+    window.firestoreUnsubscribes.push(window.plansCollection.onSnapshot(snapshot => {
         window.plans = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => {
                 const dateB = b.createdAt ? window.parseDate(b.createdAt) : window.parseDate(b.date);
@@ -184,9 +183,9 @@ window.listenForData = function() {
                 return dateB - dateA;
             });
         window.renderAll();
-    }, err => window.showError("Không thể tải danh sách kế hoạch: " + err.message));
-    
-    window.productsCollection.onSnapshot(snapshot => {
+    }, err => window.showError("Không thể tải danh sách kế hoạch: " + err.message)));
+
+    window.firestoreUnsubscribes.push(window.productsCollection.onSnapshot(snapshot => {
         window.products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => a.name.localeCompare(b.name));
         setItem('products', window.products).catch(err => console.error("Error writing products to IndexedDB:", err));
@@ -221,13 +220,40 @@ window.listenForData = function() {
                 if (typeof window.initializeAllCustomControls === 'function') window.initializeAllCustomControls();
             }
         }
-    }, err => window.showError("Không thể tải danh sách sản phẩm: " + err.message));
+    }, err => window.showError("Không thể tải danh sách sản phẩm: " + err.message)));
 
-    window.promotionsCollection.onSnapshot(snapshot => {
+    window.firestoreUnsubscribes.push(window.promotionsCollection.onSnapshot(snapshot => {
         window.promotions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => a.name.localeCompare(b.name));
         window.renderPromotions();
-    }, err => window.showError("Không thể tải danh sách khuyến mại: " + err.message));
+    }, err => window.showError("Không thể tải danh sách khuyến mại: " + err.message)));
+};
+
+// Dọn dẹp Firestore listeners (tránh listener cũ cập nhật state khi đổi user/logout)
+window.cleanupUserSessionListeners = function() {
+    (window.firestoreUnsubscribes || []).forEach(unsub => {
+        try { unsub(); } catch (e) { /* listener đã hủy */ }
+    });
+    window.firestoreUnsubscribes = [];
+};
+
+// Dọn dẹp toàn bộ phiên: listeners + state + dữ liệu nháp UI
+window.cleanupUserSession = function() {
+    window.cleanupUserSessionListeners();
+    window.transactionsCollection = null;
+    window.plansCollection = null;
+    window.productsCollection = null;
+    window.promotionsCollection = null;
+    window.transactions = []; window.plans = []; window.products = []; window.promotions = [];
+    window.cart = [];
+    window.currentEditingTransaction = null;
+    window.currentFormMode = null;
+    if (Array.isArray(window.chatHistory)) window.chatHistory = [];
+};
+
+// Đăng xuất thống nhất cho MỌI nút logout (header/sidebar/more-menu)
+window.handleLogout = function() {
+    if (window.auth) window.auth.signOut();
 };
 
 window.initSettingsTabs = function() {
@@ -278,7 +304,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const loginScreen = document.getElementById('login-screen');
     const appContainer = document.getElementById('app-container');
     const loginBtn = document.getElementById('login-btn');
-    const logoutBtn = document.getElementById('logout-btn');
     const userPhoto = document.getElementById('user-photo');
     const userName = document.getElementById('user-name');
     const loadingOverlay = document.getElementById('loading-overlay');
@@ -307,8 +332,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (loadingOverlay) loadingOverlay.style.display = 'flex';
                 window.listenForData();
             } else {
+                window.cleanupUserSession();
                 window.currentUserId = null;
-                window.transactions = []; window.plans = []; window.products = []; window.promotions = [];
                 window.renderAll();
                 appContainer?.classList.add('hidden');
                 loginScreen?.classList.remove('hidden');
@@ -322,11 +347,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const signInWithGoogle = () => {
         const provider = new firebase.auth.GoogleAuthProvider();
-        window.auth.signInWithPopup(provider).catch(error => alert("Đăng nhập thất bại: " + error.message));
+        window.auth.signInWithPopup(provider).catch(error => window.showToast("Đăng nhập thất bại: " + error.message, "error"));
     };
-    const signOut = () => window.auth.signOut();
     loginBtn?.addEventListener('click', signInWithGoogle);
-    logoutBtn?.addEventListener('click', signOut);
+    // Nút logout-btn do theme.js gắn chung qua window.handleLogout (tránh đăng ký 2 lần)
 
     // Initial setups
     const reportRangeEl = document.getElementById('report-range');

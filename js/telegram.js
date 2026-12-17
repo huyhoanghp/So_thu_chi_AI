@@ -246,7 +246,7 @@ window.sendDailyReportTelegram = async function() {
                     `📅 <b>Khoảng dữ liệu:</b> ${rangeText}\n` +
                     `💰 <b>Tổng thu:</b> <code>${window.formatCurrency(totalIncome)}</code>\n` +
                     `💸 <b>Tổng chi:</b> <code>${window.formatCurrency(totalExpense)}</code>\n` +
-                    `📈 <b>Lợi nhuận ròng:</b> <code>${window.formatCurrency(totalProfit)}</code>\n` +
+                    `📈 <b>Dòng tiền ròng:</b> <code>${window.formatCurrency(totalProfit)}</code>\n` +
                     `-----------------------------\n` +
                     `🛒 <b>Top 3 sản phẩm bán chạy nhất:</b>\n` +
                     `${topSellingText}\n` +
@@ -291,7 +291,7 @@ window.checkAndSendScheduledReport = function() {
     const reachedTargetTime = currentHour > targetHour || (currentHour === targetHour && currentMinute >= targetMinute);
     
     if (reachedTargetTime) {
-        const todayStr = now.toISOString().split('T')[0];
+        const todayStr = window.getTodayVN();
         const lastReportDate = localStorage.getItem('telegram_last_report_date');
 
         if (lastReportDate !== todayStr) {

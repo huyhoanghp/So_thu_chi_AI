@@ -49,8 +49,18 @@ Nâng cấp ứng dụng Sổ Thu Chi AI thành công cụ quản lý thu chi + 
 - [x] Remote `origin` → fetch → nhánh `archive/github-main` lưu bản cũ GitHub
 - [x] Tạo `PROJECT_AUDIT.md`, `IMPLEMENTATION_PLAN.md`, `TEST_PLAN.md`, `CHANGELOG.md`
 
-### Phase 1 — P0: Đúng đắn dữ liệu tài chính & tồn kho
-- [ ] Trạng thái: CHƯA BẮT ĐẦU
+### Phase 1 — P0: Đúng đắn dữ liệu tài chính & tồn kho (17/12/2026)
+- [x] P1.1 Helper múi giờ VN: `getTodayVN()`, `toDateInputVN()` (config.js) — thay toàn bộ `toISOString().split('T')[0]` nghiệp vụ (transactions, pos, plans, reports ×4, telegram, sw.js inline)
+- [x] P1.2 Finance Engine `computeFinancials()` (config.js) — nguồn sự thật duy nhất; KPI đổi nhãn: "Lợi Nhuận" → "Dòng Tiền Ròng", "Tỷ Suất LN Gộp" → "Tỷ Suất Dòng Tiền"; dashboard thêm thẻ so sánh "Doanh thu bán hàng" + "LN gộp bán hàng"; XLSX + Telegram + AI prompt đồng bộ nhãn
+- [x] P1.3 Snapshot `price`/`costPrice` từng dòng hàng: giao dịch thủ công + hoàn thành kế hoạch (POS đã có sẵn)
+- [x] P1.4 Tiền VND nguyên đồng: `Math.round` ở amount/discount/AOV, validate qty bán nhanh
+- [x] P1.5 `runTransaction` nguyên tử: thêm giao dịch có kho, sửa giao dịch (delta map 2 chiều), xóa giao dịch + hoàn kho, POS checkout (đọc tồn mới nhất, `newStock` snapshot chuẩn)
+- [x] P1.6 Idempotency POS: `checkoutKey` + query chống trùng trong transaction, chống oversell lúc commit (`INSUFFICIENT_STOCK`), chống double-click (disable nút)
+- [x] P1.7 Listener lifecycle: `firestoreUnsubscribes` + `cleanupUserSession()` khi logout/đổi user; `handleLogout()` thống nhất 3 nút; gỡ binding trùng
+- [x] P1.8 Fix B4 (listener export-reason cộng dồn), B2 (`animate-scale-in`), B1 (blob `double`); fix `showError` khóa overlay; fix crash `date.split` thiếu ngày; gỡ console.log sót; `reload(true)` → `reload()`; thêm `</head>`; alert login → toast
+- [ ] Kiểm thử với Firebase thật (TC-01…TC-10): ⏳ CHƯA KIỂM CHỨNG — cần đăng nhập tài khoản thật
+
+**Trạng thái:** ĐÃ TRIỂN KHAI — cú pháp pass (node --check 9 file), chờ kiểm thử E2E với credential thật.
 
 ### Phase 2 — P0: Bảo mật & AI an toàn
 - [ ] Trạng thái: CHƯA BẮT ĐẦU

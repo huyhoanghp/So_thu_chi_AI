@@ -6,6 +6,30 @@
 
 ## [Unreleased] — V8.0
 
+### Phase 1 — 17/12/2026: P0 Đúng đắn dữ liệu tài chính & tồn kho
+
+#### Added
+- `computeFinancials()` (config.js): Finance Engine tập trung — tách rõ Tổng thu, Tổng chi, Dòng tiền ròng, Doanh thu bán hàng (POS), COGS từ snapshot dòng hàng, LN gộp, AOV
+- Helper múi giờ `getTodayVN()` / `toDateInputVN()` (Asia/Ho_Chi_Minh) — thay mọi `toISOString()` nghiệp vụ (tránh lệch ngày lúc nửa đêm)
+- Snapshot `price`/`costPrice` tại thời điểm ghi cho giao dịch thủ công + hoàn thành kế hoạch
+- Idempotency POS: `checkoutKey` + kiểm tra trùng trong transaction; chặn oversell tại thời điểm commit; khóa nút chống double-click
+
+#### Changed
+- KPI: nhãn "Lợi Nhuận" → "Dòng Tiền Ròng"; "Tỷ Suất LN Gộp" → "Tỷ Suất Dòng Tiền"; thẻ so sánh thêm "Doanh thu bán hàng" + "LN gộp bán hàng"; XLSX/Telegram/AI đồng bộ nhãn
+- Ghi/xóa/sửa giao dịch và POS checkout chuyển sang `runTransaction` Firestore (nguyên tử, đọc tồn mới nhất)
+- Listener Firestore lưu `unsubscribe`, dọn sạch khi logout/đổi user (`cleanupUserSession`); `handleLogout()` thống nhất 3 nút đăng xuất
+
+#### Fixed
+- Bug B4: listener `exportReasonSelect` cộng dồn mỗi lần submit
+- Bug B2: class `animate-scale-in` được dùng nhưng chưa định nghĩa → thêm keyframes
+- Bug B1: `animation: ... double` cú pháp sai → 2/5 blob nền không chạy
+- `showError` khóa loading-overlay vĩnh viễn → hiện 5s + toast, khôi phục overlay
+- Crash tiềm ẩn `date.split` khi giao dịch thiếu ngày (báo cáo sparkline + sản phẩm)
+- Validate số lượng bán nhanh POS; `reload(true)` deprecated → `reload()`; thiếu `</head>`; alert() login → toast
+
+#### ⚠️ Chưa kiểm chứng
+- TC-01…TC-10 (TEST_PLAN) cần Firebase credential thật — đã pass kiểm tra cú pháp tĩnh
+
 ### Phase 0 — 17/12/2026: Khởi tạo hạ tầng nâng cấp
 
 #### Added

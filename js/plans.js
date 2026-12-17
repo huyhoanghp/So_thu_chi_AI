@@ -83,8 +83,17 @@ window.handleCompletePlanSubmit = async function(e) {
     const actualAmount = +completePlanAmountInput.value;
     if (actualAmount <= 0 && plan.type !== 'expense') return window.showToast("Vui lòng nhập số tiền thực tế hợp lệ.", "error");
     
-    const newTransaction = { ...plan, amount: actualAmount, date: new Date().toISOString().split('T')[0], createdAt: new Date().toISOString() };
+    const newTransaction = { ...plan, amount: Math.round(actualAmount), date: window.getTodayVN(), createdAt: new Date().toISOString() };
     delete newTransaction.id;
+
+    // Snapshot đơn giá/giá vốn tại thời điểm thực hiện kế hoạch
+    if (newTransaction.productId && newTransaction.quantity > 0) {
+        const product = window.products.find(p => p.id === newTransaction.productId);
+        if (product) {
+            newTransaction.price = newTransaction.type === 'income' ? (product.sellingPrice || 0) : (product.costPrice || 0);
+            newTransaction.costPrice = product.costPrice || 0;
+        }
+    }
     
     try {
         const batch = window.db.batch();

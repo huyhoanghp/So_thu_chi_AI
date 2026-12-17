@@ -159,7 +159,7 @@ window.openFormModal = function(mode, data = {}) {
             if (editingIdInput) editingIdInput.value = '';
             if (descriptionInput) descriptionInput.value = data.description || '';
             if (amountInput) amountInput.value = data.amount || '';
-            if (dateInput) dateInput.value = data.date || new Date().toISOString().split('T')[0];
+            if (dateInput) dateInput.value = data.date || window.getTodayVN();
             if (categorySelect) categorySelect.value = data.category || (type === 'income' ? 'Bán hàng' : 'Chi phí khác');
             if (customerNameInput) customerNameInput.value = data.customerName || '';
             if (customerNoteInput) customerNoteInput.value = data.customerNote || '';
@@ -349,19 +349,7 @@ window.handleFormSubmit = async function(e) {
     const exportZeroCheckbox = document.getElementById('export-zero');
     const exportReasonSelect = document.getElementById('export-reason');
     const exportReasonCustomInput = document.getElementById('export-reason-custom');
-    const exportReasonSection = document.getElementById('export-reason-section');
-    // Thêm listener để hiển thị/ẩn mục nhập tùy chỉnh khi chọn 'Khác' và xóa giá trị khi ẩn
-    exportReasonSelect?.addEventListener('change', () => {
-        const customSection = document.getElementById('export-reason-custom-section');
-        if (exportReasonSelect.value === 'other') {
-            customSection?.classList.remove('hidden');
-        } else {
-            customSection?.classList.add('hidden');
-            // Xóa nội dung nhập liệu khi không còn hiển thị
-            const customInput = document.getElementById('export-reason-custom');
-            if (customInput) customInput.value = '';
-        }
-    });
+    // (Listener export-reason đã đăng ký 1 lần duy nhất ở DOMContentLoaded — tránh cộng dồn)
 
     const type = formModal.querySelector('input[name="type"]:checked').value;
     const category = categorySelect.value;
@@ -386,9 +374,9 @@ window.handleFormSubmit = async function(e) {
     const data = { 
         type: type, 
         description: descriptionInput.value.trim(), 
-        amount: +amountInput.value || 0,
+        amount: Math.round(+amountInput.value || 0),
         promoId: amountInput.dataset.promoId || null,
-        discountAmount: +(amountInput.dataset.discountAmount || 0),
+        discountAmount: Math.round(+(amountInput.dataset.discountAmount || 0)),
         date: dateInput.value, 
         category: category, 
         customerName: customerNameInput.value.trim(), 
@@ -399,6 +387,19 @@ window.handleFormSubmit = async function(e) {
         exportZero: exportZero,
         exportReason: exportReason
     };
+
+    // Snapshot đơn giá/giá vốn tại thời điểm ghi (lịch sử không đổi khi sửa sản phẩm sau này)
+    if (productId && quantity > 0) {
+        const product = window.products.find(p => p.id === productId);
+        if (product) {
+            if (type === 'income') {
+                data.price = product.sellingPrice || 0;
+            } else {
+                data.price = product.costPrice || 0;
+            }
+            data.costPrice = product.costPrice || 0;
+        }
+    }
 
     if (!data.description) {
         return window.showToast("Vui lòng nhập nội dung giao dịch.", "error");
@@ -417,16 +418,19 @@ window.handleFormSubmit = async function(e) {
                 window.showToast("Đã thêm kế hoạch thành công!");
             } else if (window.currentFormMode === 'addTransaction') {
                 if (data.productId && data.quantity > 0) {
-                    const product = window.products.find(p => p.id === data.productId);
-                    if (product) {
+                    // Giao dịch + tồn kho phải nguyên tử: đọc tồn mới nhất, ghi cùng lúc
+                    const productRef = window.productsCollection.doc(data.productId);
+                    const txRef = window.transactionsCollection.doc();
+                    await window.db.runTransaction(async (t) => {
+                        const prodDoc = await t.get(productRef);
+                        const currentStock = prodDoc.exists ? (Number(prodDoc.data().stock) || 0) : 0;
                         const stockChange = data.type === 'income' ? -data.quantity : data.quantity;
-                        data.newStock = product.stock + stockChange;
-                    }
-                }
-                await window.transactionsCollection.add(data);
-                if (data.productId && data.quantity > 0) {
-                    const stockChange = data.type === 'income' ? -data.quantity : data.quantity;
-                    await window.productsCollection.doc(data.productId).update({ stock: firebase.firestore.FieldValue.increment(stockChange) });
+                        data.newStock = currentStock + stockChange;
+                        t.set(txRef, data);
+                        t.update(productRef, { stock: data.newStock });
+                    });
+                } else {
+                    await window.transactionsCollection.add(data);
                 }
                 window.showToast("Đã thêm giao dịch thành công!");
                 if (typeof window.sendTelegramManualAlert === 'function') {
@@ -452,44 +456,42 @@ window.handleFormSubmit = async function(e) {
                 const newQuantity = afterTxData.quantity || 0;
                 const newType = afterTxData.type;
 
-                // Calculate calculatedNewStock BEFORE database update commits (pre-commit state of window.products)
+                // Tổng hợp biến động kho cần áp dụng (delta theo sản phẩm)
+                const stockAffected = new Map();
+                if (oldProductId !== newProductId || oldQuantity !== newQuantity || oldType !== newType) {
+                    if (oldProductId && oldQuantity > 0) {
+                        const revertDelta = oldType === 'income' ? oldQuantity : -oldQuantity;
+                        stockAffected.set(oldProductId, (stockAffected.get(oldProductId) || 0) + revertDelta);
+                    }
+                    if (newProductId && newQuantity > 0) {
+                        const newDelta = newType === 'income' ? -newQuantity : newQuantity;
+                        stockAffected.set(newProductId, (stockAffected.get(newProductId) || 0) + newDelta);
+                    }
+                }
+
+                // Nguyên tử: cập nhật giao dịch + tồn kho theo tồn mới nhất tại thời điểm commit
                 let calculatedNewStock = null;
                 let productName = "";
-                if (newProductId && newQuantity > 0 && newType === 'income') {
-                    const product = window.products.find(p => p.id === newProductId);
-                    if (product) {
-                        productName = product.name;
-                        let stockChange = 0;
-                        if (oldProductId === newProductId) {
-                            const oldChange = oldType === 'income' ? -oldQuantity : oldQuantity;
-                            const newChange = newType === 'income' ? -newQuantity : newQuantity;
-                            stockChange = newChange - oldChange;
-                        } else {
-                            stockChange = -newQuantity;
+                await window.db.runTransaction(async (t) => {
+                    for (const [pid, delta] of stockAffected) {
+                        const ref = window.productsCollection.doc(pid);
+                        const doc = await t.get(ref);
+                        const currentStock = doc.exists ? (Number(doc.data().stock) || 0) : 0;
+                        const newStock = currentStock + delta;
+                        t.update(ref, { stock: newStock });
+                        if (pid === newProductId) {
+                            calculatedNewStock = newStock;
+                            productName = doc.exists ? (doc.data().name || '') : '';
                         }
-                        calculatedNewStock = product.stock + stockChange;
                     }
-                }
-                if (calculatedNewStock !== null) {
-                    afterTxData.newStock = calculatedNewStock;
-                }
-
-                const batch = window.db.batch();
-                batch.update(txDocRef, afterTxData);
-
-                if (oldProductId !== newProductId || oldQuantity !== newQuantity || oldType !== newType) {
-                    // Revert old stock change
-                    if (oldProductId && oldQuantity > 0) {
-                        const oldStockChange = oldType === 'income' ? oldQuantity : -oldQuantity;
-                        batch.update(window.productsCollection.doc(oldProductId), { stock: firebase.firestore.FieldValue.increment(oldStockChange) });
+                    if (newProductId && newQuantity > 0 && newType === 'income' && !stockAffected.has(newProductId)) {
+                        // Không đổi kho (chỉ sửa nội dung) — giữ newStock cũ nếu đã có
+                        if (beforeTx && typeof beforeTx.newStock === 'number') afterTxData.newStock = beforeTx.newStock;
+                    } else if (newProductId && newQuantity > 0 && newType === 'income' && calculatedNewStock !== null) {
+                        afterTxData.newStock = calculatedNewStock;
                     }
-                    // Apply new stock change
-                    if (newProductId && newQuantity > 0) {
-                        const newStockChange = newType === 'income' ? -newQuantity : newQuantity;
-                        batch.update(window.productsCollection.doc(newProductId), { stock: firebase.firestore.FieldValue.increment(newStockChange) });
-                    }
-                }
-                await batch.commit();
+                    t.update(txDocRef, afterTxData);
+                });
                 window.showToast("Đã cập nhật giao dịch và kho hàng!");
 
                 // Check and alert on edit
@@ -552,40 +554,29 @@ window.deleteTransaction = function(tx) {
         `Bạn có chắc muốn xóa giao dịch "${tx.description}"?`,
         async (revertStock) => {
             try {
-                const batch = window.db.batch();
-                
-                // Delete transaction document
-                const txRef = window.transactionsCollection.doc(tx.id);
-                batch.delete(txRef);
+                // Nguyên tử: xóa giao dịch + hoàn kho cùng lúc
+                await window.db.runTransaction(async (t) => {
+                    const txRef = window.transactionsCollection.doc(tx.id);
+                    t.delete(txRef);
 
-                // Update stock if requested
-                if (revertStock) {
-                    if (tx.items && tx.items.length > 0) {
-                        tx.items.forEach(item => {
-                            if (item.productId && !item.productId.startsWith('quick_')) {
-                                const prod = window.products.find(p => p.id === item.productId);
-                                if (prod) {
-                                    const productRef = window.productsCollection.doc(item.productId);
+                    if (revertStock) {
+                        if (tx.items && tx.items.length > 0) {
+                            tx.items.forEach(item => {
+                                if (item.productId && !item.productId.startsWith('quick_')) {
                                     const change = tx.type === 'income' ? item.quantity : -item.quantity;
-                                    batch.update(productRef, {
+                                    t.update(window.productsCollection.doc(item.productId), {
                                         stock: firebase.firestore.FieldValue.increment(change)
                                     });
                                 }
-                            }
-                        });
-                    } else if (tx.productId) {
-                        const prod = window.products.find(p => p.id === tx.productId);
-                        if (prod) {
-                            const productRef = window.productsCollection.doc(tx.productId);
+                            });
+                        } else if (tx.productId) {
                             const change = tx.type === 'income' ? tx.quantity : -tx.quantity;
-                            batch.update(productRef, {
+                            t.update(window.productsCollection.doc(tx.productId), {
                                 stock: firebase.firestore.FieldValue.increment(change)
                             });
                         }
                     }
-                }
-
-                await batch.commit();
+                });
                 window.showToast(revertStock ? "Đã xóa giao dịch và hoàn tồn kho!" : "Đã xóa giao dịch (không hoàn kho).");
                 if (typeof window.queueTelegramTxAlert === 'function') {
                     window.queueTelegramTxAlert('delete', tx);
@@ -637,7 +628,7 @@ window.exportToXLSX = function() {
         ["Khoản mục", "Số tiền"],
         ["Tổng Thu", totalIncome],
         ["Tổng Chi", totalExpense],
-        ["Lợi Nhuận", totalIncome - totalExpense]
+        ["Dòng Tiền Ròng", totalIncome - totalExpense]
     ];
     const ws_summary = XLSX.utils.aoa_to_sheet(summaryData);
     ws_summary['!cols'] = [{wch: 25}, {wch: 20}];
@@ -656,7 +647,7 @@ window.exportToXLSX = function() {
     ws_details['!cols'] = [{wch:22},{wch:8},{wch:30},{wch:18},{wch:20},{wch:20},{wch:30}];
 
     const totalRowNum = dataRows.length + 2;
-    ws_details[`C${totalRowNum}`] = {t:'s', v:'LỢI NHUẬN TỔNG CỘNG:'};
+    ws_details[`C${totalRowNum}`] = {t:'s', v:'DÒNG TIỀN RÒNG TỔNG CỘNG:'};
     ws_details[`D${totalRowNum}`] = {t:'n', f:`SUM(D2:D${totalRowNum-1})`, z: '#,##0 "₫"'};
 
     for(let i = 2; i <= totalRowNum; i++) {
@@ -673,7 +664,7 @@ window.exportToXLSX = function() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws_summary, "BaoCaoTongQuan");
     XLSX.utils.book_append_sheet(wb, ws_details, "GiaoDichChiTiet");
-    XLSX.writeFile(wb, `SoThuChi_BaoCao_${new Date().toISOString().split('T')[0]}.xlsx`);
+    XLSX.writeFile(wb, `SoThuChi_BaoCao_${window.getTodayVN()}.xlsx`);
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -708,7 +699,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (customInput) customInput.value = '';
                 if (exportReasonSelect) exportReasonSelect.value = '';
             }
-            console.log('Export zero checkbox changed:', isZero);
         });
     }
     // Listener for export reason dropdown – show custom input when "Khác" is selected
@@ -722,7 +712,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (customInput) customInput.value = '';
         }
     });
-    console.log('Export zero UI initialized', { exportZeroCheckbox, exportReasonSection, exportReasonSelect });
 
     mainForm?.querySelectorAll('.cancel-btn').forEach(btn => btn.addEventListener('click', window.closeFormModal));
     
