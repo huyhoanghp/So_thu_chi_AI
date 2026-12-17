@@ -194,6 +194,8 @@ window.listenForData = function() {
     // Chống listener trùng khi đăng nhập lại/đổi user
     window.cleanupUserSessionListeners();
 
+    // includeMetadataChanges: nhận cả event metadata (fromCache) để pill trạng thái tự chuyển "synced"
+    // khi server đã ack mà dữ liệu không đổi (nếu không bật, pill vàng kẹt mãi)
     window.firestoreUnsubscribes.push(window.transactionsCollection.onSnapshot(snapshot => {
         window.transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => {
@@ -203,9 +205,9 @@ window.listenForData = function() {
             });
         setItem('transactions', window.transactions).catch(err => console.error("Error writing transactions to IndexedDB:", err));
         if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
-        window.renderAll();
+        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.renderAll();
         if (loadingOverlay) loadingOverlay.style.display = 'none';
-    }, err => window.showError("Không thể tải lịch sử giao dịch: " + err.message)));
+    }, err => window.showError("Không thể tải lịch sử giao dịch: " + err.message)), { includeMetadataChanges: true });
 
     window.firestoreUnsubscribes.push(window.plansCollection.onSnapshot(snapshot => {
         window.plans = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
@@ -215,15 +217,16 @@ window.listenForData = function() {
                 return dateB - dateA;
             });
         setItem('plans', window.plans).catch(err => console.error("Error writing plans to IndexedDB:", err));
-        window.renderAll();
-    }, err => window.showError("Không thể tải danh sách kế hoạch: " + err.message)));
+        if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
+        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.renderAll();
+    }, err => window.showError("Không thể tải danh sách kế hoạch: " + err.message)), { includeMetadataChanges: true });
 
     window.firestoreUnsubscribes.push(window.productsCollection.onSnapshot(snapshot => {
         window.products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => a.name.localeCompare(b.name));
         setItem('products', window.products).catch(err => console.error("Error writing products to IndexedDB:", err));
         if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
-        window.renderAll();
+        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.renderAll();
         
         const filter = document.getElementById('product-report-filter');
         if (filter) {
@@ -254,15 +257,15 @@ window.listenForData = function() {
                 if (typeof window.initializeAllCustomControls === 'function') window.initializeAllCustomControls();
             }
         }
-    }, err => window.showError("Không thể tải danh sách sản phẩm: " + err.message)));
+    }, err => window.showError("Không thể tải danh sách sản phẩm: " + err.message)), { includeMetadataChanges: true });
 
     window.firestoreUnsubscribes.push(window.promotionsCollection.onSnapshot(snapshot => {
         window.promotions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => a.name.localeCompare(b.name));
         setItem('promotions', window.promotions).catch(err => console.error("Error writing promotions to IndexedDB:", err));
         if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
-        window.renderPromotions();
-    }, err => window.showError("Không thể tải danh sách khuyến mại: " + err.message)));
+        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.renderPromotions();
+    }, err => window.showError("Không thể tải danh sách khuyến mại: " + err.message)), { includeMetadataChanges: true });
 };
 
 // Dọn dẹp Firestore listeners (tránh listener cũ cập nhật state khi đổi user/logout)
