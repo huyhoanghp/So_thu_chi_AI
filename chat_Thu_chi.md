@@ -94,3 +94,14 @@ Nâng cấp ứng dụng Sổ Thu Chi AI thành công cụ quản lý thu chi + 
 | `v8.0-release` | Bản ổn định V8.0 (dự kiến) |
 
 > Cách rollback về ver ổn định: `git checkout v7.6-local-baseline` (xem) hoặc `git reset --hard v7.6-local-baseline` (quay về, mất thay đổi sau đó).
+
+---
+
+## ☁️ BACKUP GITHUB (17/12/2026)
+
+- Xác thực: dùng sẵn `gh` CLI đã đăng nhập tài khoản `huyhoanghp` (keyring) — không cần nhập lại mật khẩu
+- `origin/main` → `62dbb74` (Phase 2, force-push có lease sau khi archive bản cũ)
+- Nhánh `archive/main-backup-2026-12` = bản main cũ trên GitHub (chứa 2 file legacy root `app.js`, `style.css`)
+- Tags đã đẩy: `v7.6-local-baseline`, `v8.0-phase1`, `v8.0-phase2`
+- Nhánh cũ `V3.7`, `V3.7.1_bot_telegram` giữ nguyên không đụng tới
+- Quy ước tiếp theo: mỗi phase xong → commit + tag + push
