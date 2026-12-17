@@ -38,9 +38,10 @@ window.categories = JSON.parse(localStorage.getItem('user_categories')) || {
 // Formatting Utilities
 window.formatCurrency = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n || 0);
 
-// --- Phiên bản ứng dụng (hiển thị trong Cài đặt → Về ứng dụng; đồng bộ với sw.js CACHE_NAME + orchestrator index.html) ---
-window.APP_VERSION = 'V8.0.0';
-window.APP_BUILD = 'phase4-ux';
+// --- Phiên bản ứng dụng (hiển thị trong Cài đặt → Về ứng dụng; đồng bộ với sw.js CACHE_NAME + orchestrator index.html)
+// Quy ước: APP_VERSION = bản phát hành (bump khi release); APP_BUILD = nhãn đợt sửa (bump mỗi lần deploy thay đổi)
+window.APP_VERSION = 'V8.0.1';
+window.APP_BUILD = 'phase3g-hieunang-mobile';
 
 // Escape HTML — BẮT BUỘC dùng cho mọi dữ liệu người dùng/AI chèn vào innerHTML (chống XSS)
 window.esc = (val) => String(val == null ? '' : val)
