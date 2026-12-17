@@ -6,6 +6,16 @@
 
 ## [Unreleased] — V8.0
 
+### Phase 3d — 17/12/2026: A11y hoàn thiện + iOS PWA meta (3.6/3.7)
+
+#### Added
+- `aria-current="page"` trên tab đang active (sidebar + bottom nav), xóa sạch khi chuyển tab
+- Trả focus về nút FAB khi đóng modal quick-add
+- iOS PWA: `apple-touch-icon`, `apple-mobile-web-app-capable/status-bar-style/title`
+
+#### Ghi chú
+- Touch target bottom-tab ≈44px đạt chuẩn (icon 20px + text + padding); focus-visible/reduced-motion/color-scheme đã có từ 3a; modal đã có transition open/close sẵn
+
 ### Phase 3c — 17/12/2026: Ghi nhanh 1 chạm từ Tổng quan (3.5)
 
 #### Added

@@ -28,6 +28,7 @@ window.switchTab = function(tab) {
         if (!el) return;
         el.classList.remove('bg-brand-50', 'text-brand-600', 'dark:bg-brand-900/20', 'dark:text-brand-400', 'font-bold');
         el.classList.add('text-gray-500', 'dark:text-slate-400');
+        el.removeAttribute('aria-current');
     });
 
     // Display selected panel and apply active classes
@@ -38,12 +39,14 @@ window.switchTab = function(tab) {
     if (sideEl) {
         sideEl.classList.remove('text-gray-500', 'dark:text-slate-400');
         sideEl.classList.add('bg-brand-50', 'text-brand-600', 'dark:bg-brand-900/20', 'dark:text-brand-400');
+        sideEl.setAttribute('aria-current', 'page');
     }
 
     const bottomEl = document.getElementById(`bottom-tab-${tab}`);
     if (bottomEl) {
         bottomEl.classList.remove('text-gray-500', 'dark:text-slate-400');
         bottomEl.classList.add('text-brand-600', 'dark:text-brand-400', 'font-bold');
+        bottomEl.setAttribute('aria-current', 'page');
     }
 
     // Dynamic Headers

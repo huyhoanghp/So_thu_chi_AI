@@ -290,6 +290,9 @@
         modal.classList.add('opacity-0');
         modal.querySelector('.transform')?.classList.add('scale-95');
         setTimeout(() => modal.classList.add('hidden'), 200);
+        // Trả focus về điểm kích hoạt (a11y 3.6)
+        const fabBtn = document.getElementById('quick-add-btn');
+        if (fabBtn && document.activeElement === document.body) fabBtn.focus();
     };
 
     function initQuickAdd() {
