@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Sổ Thu Chi Pro V8 — Security Rules chuẩn (Phase 8, 18/12/2026)
+    // Kiến trúc: /artifacts/{projectId}/users/{userId}/{collection}/{docId}
+    // Nguyên tắc: mỗi user CHỈ đọc/ghi dữ liệu trong namespace của chính mình.
+    //
+    // ĐỂ ÁP DỤNG — chọn 1 trong 2 cách:
+    //   CÁCH A (console): Firebase Console → Firestore Database → Rules →
+    //     dán toàn bộ nội dung bên dưới → Publish.
+    //   CÁCH B (CLI):
+    //     1. npm i -g firebase-tools && firebase login
+    //     2. firebase deploy --only firestore:rules  (cần firebase.json trỏ tới firestore.rules)
+    //
+    // Lưu ý giữ nguyên `artifacts/{projectId}` vì app đang dùng path này
+    // (js/app.js:405 — basePath = /artifacts/{projectId}/users/{uid}).
+
+    // Helper: người dùng đã đăng nhập và chỉ chạm đúng namespace của mình
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /artifacts/{projectId}/users/{userId}/{document=**} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Không có nhánh nào khác → mặc định DENY mọi path còn lại.
+    // (Firestore mặc định từ chối mọi match không khai báo — giữ nguyên.)
+  }
+}
