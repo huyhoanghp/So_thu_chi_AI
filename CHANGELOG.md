@@ -4,7 +4,21 @@
 
 ---
 
-## [Unreleased] — V8.1.3 (phase6d-checkout-docid)
+## [Unreleased] — V8.1.4 (phase6e-fast-checkout)
+
+### Phase 6e — 17/12/2026: Bán nhiều sản phẩm không còn lỗi "mạng chập chờn"
+
+#### Fixed — ND báo lỗi khi bán nhiều sản phẩm
+- **Nguyên nhân**: transaction đọc tồn kho TỪNG sản phẩm trước khi ghi (N round-trips) → đơn nhiều món + mạng chậm → vượt deadline → "Mạng chập chờn, chưa ghi được đơn"
+- **Fix 1 — bỏ N reads**: trừ kho bằng `FieldValue.increment(-qty)` (server-side atomic) — transaction chỉ còn 1 read (check trùng) + N+1 write trong 1 round-trip; check oversell vẫn làm client-side qua modal xác nhận như cũ
+- **Fix 2 — retry tự động 3 lần** (delay 600ms/1.2s) cho lỗi mạng/deadline; ALREADY_COMMITTED không retry
+- **Fix 3 — offline path cũng dùng increment**: nhiều đơn chờ đồng bộ cùng sản phẩm cộng dồn đúng (trước đây ghi absolute → đơn sau ghi đè đơn trước → sai kho)
+- Lỗi sau 3 lần: "Không ghi được sau 3 lần thử — kiểm tra mạng rồi bấm Thanh toán lại (không sợ tính trùng)."
+
+#### Verified (mock Firestore Playwright)
+- Fail 2 lần → thành công lần 3 (attempts=3); doc id = checkoutKey; ALREADY_COMMITTED dừng ngay 1 lần + toast đúng; giỏ xóa, receipt hiện, pending key clear; FieldValue.increment là instance Firestore thật
+
+### V8.1.3 (phase6d-checkout-docid)
 
 ### Phase 6d — 17/12/2026: ĐÃ KIỂM CHỨNG — fix triệt để lỗi thanh toán + touch cartbar
 

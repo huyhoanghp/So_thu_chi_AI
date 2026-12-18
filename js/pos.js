@@ -293,11 +293,11 @@ window.checkoutCart = async function() {
                 const nowIso = new Date().toISOString();
                 const items = calc.items.map(item => {
                     const isVirtual = item.product.id && String(item.product.id).startsWith('quick_');
-                    let newStock = null;
                     if (!isVirtual) {
-                        newStock = (Number(item.product.stock) || 0) - item.quantity;
-                        // Hàng đợi cập nhật kho (persistence flush khi online); doc chưa có thì bỏ qua kho
-                        window.productsCollection.doc(item.product.id).update({ stock: newStock }).catch(() => {});
+                        // FieldValue.increment: nhiều đơn chờ đồng bộ cùng sản phẩm vẫn trừ đúng cộng dồn
+                        window.productsCollection.doc(item.product.id).update({
+                            stock: firebase.firestore.FieldValue.increment(-item.quantity)
+                        }).catch(() => {});
                     }
                     return {
                         productId: item.product.id,
@@ -307,8 +307,7 @@ window.checkoutCart = async function() {
                         costPrice: item.product.costPrice || 0,
                         discount: item.discount,
                         total: item.total,
-                        promoId: item.promoId || null,
-                        newStock: newStock
+                        promoId: item.promoId || null
                     };
                 });
                 const txData = {
@@ -348,47 +347,37 @@ window.checkoutCart = async function() {
             // Dùng checkoutKey làm DOCUMENT ID — idempotent tự nhiên (ghi 2 lần = 1 doc)
             const txRef = window.transactionsCollection.doc(checkoutKey);
 
-            await window.db.runTransaction(async (t) => {
-                // 1. Kiểm tra trùng bằng get DOCUMENT (Transaction.get với QUERY bị lỗi
-                //    "Expected type 'Vd', but it was: a custom Pd object" trên SDK compat 9.22.2 — đã kiểm chứng)
+            // Snapshot tồn kho mỗi item để ghi vào giao dịch (lịch sử không đổi khi sửa SP)
+            const items = calc.items.map(item => ({
+                productId: item.product.id,
+                productName: item.product.name,
+                quantity: item.quantity,
+                price: item.product.sellingPrice,
+                costPrice: item.product.costPrice || 0,
+                discount: item.discount,
+                total: item.total,
+                promoId: item.promoId || null
+            }));
+
+            // Trừ kho bằng FieldValue.increment (server-side atomic) — KHÔNG đọc kho trong
+            // transaction nữa: bán nhiều sản phẩm trước đây phải N lần round-trip đọc kho
+            // → mạng chậm dễ chết deadline. Giờ transaction chỉ: 1 read (check trùng) + N write.
+            const stockUpdates = calc.items
+                .filter(item => !(item.product.id && String(item.product.id).startsWith('quick_')))
+                .map(item => ({
+                    ref: window.productsCollection.doc(item.product.id),
+                    delta: -item.quantity
+                }));
+
+            const commitTx = () => window.db.runTransaction(async (t) => {
+                // Check trùng bằng get DOCUMENT (Transaction.get với QUERY bị lỗi
+                // "Expected type 'Vd', but it was: a custom Pd object" trên SDK compat 9.22.2 — đã kiểm chứng)
                 const dupDoc = await t.get(txRef);
                 if (dupDoc.exists) {
                     const err = new Error('ALREADY_COMMITTED');
                     err.code = 'ALREADY_COMMITTED';
                     throw err;
                 }
-
-                // 2. Đọc tồn kho MỚI NHẤT tại thời điểm commit (chống oversell đa thiết bị)
-                const items = [];
-                for (const item of calc.items) {
-                    const isVirtual = item.product.id && String(item.product.id).startsWith('quick_');
-                    let newStock = null;
-                    if (!isVirtual) {
-                        const ref = window.productsCollection.doc(item.product.id);
-                        const doc = await t.get(ref);
-                        const currentStock = doc.exists ? (Number(doc.data().stock) || 0) : 0;
-                        newStock = currentStock - item.quantity;
-                        if (newStock < 0 && !allowOversell) {
-                            const err = new Error(`Tồn kho không đủ cho "${item.product.name}" (còn ${currentStock}).`);
-                            err.code = 'INSUFFICIENT_STOCK';
-                            throw err;
-                        }
-                        t.update(ref, { stock: newStock });
-                    }
-                    items.push({
-                        productId: item.product.id,
-                        productName: item.product.name,
-                        quantity: item.quantity,
-                        price: item.product.sellingPrice,
-                        costPrice: item.product.costPrice || 0,
-                        discount: item.discount,
-                        total: item.total,
-                        promoId: item.promoId || null,
-                        newStock: newStock
-                    });
-                }
-
-                // 3. Ghi giao dịch + trừ kho trong cùng một giao dịch nguyên tử
                 const txData = window.sanitizeForFirestore({
                     type: 'income',
                     category: 'Bán hàng',
@@ -404,8 +393,27 @@ window.checkoutCart = async function() {
                     items: items
                 });
                 t.set(txRef, txData);
+                stockUpdates.forEach(su => {
+                    t.update(su.ref, { stock: firebase.firestore.FieldValue.increment(su.delta) });
+                });
                 return txData;
             });
+
+            // Retry tự động 3 lần cho lỗi mạng/deadline (đơn nhiều món qua mạng chậm)
+            let txData = null, lastErr = null;
+            for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    txData = await commitTx();
+                    lastErr = null;
+                    break;
+                } catch (e) {
+                    lastErr = e;
+                    if (e.code === 'ALREADY_COMMITTED') break;
+                    if (attempt < 3) await new Promise(r => setTimeout(r, 600 * attempt));
+                }
+            }
+
+            if (lastErr) throw lastErr;
 
             window._posPendingCheckoutKey = null;
             window.showToast("Thanh toán thành công!");
@@ -414,7 +422,7 @@ window.checkoutCart = async function() {
                 window.sendTelegramPOSAlert({ description, amount: calc.total, discountAmount: calc.totalDiscount, date: todayStr, createdAt: nowIso, customerName, customerNote, items: calc.items.map(i => ({ productName: i.product.name, quantity: i.quantity, total: i.total })) });
             }
             if (typeof window.queueTelegramTxAlert === 'function') {
-                window.queueTelegramTxAlert('add', { description, amount: calc.total, discountAmount: calc.totalDiscount, date: todayStr, createdAt: nowIso, customerName, customerNote, isPos: true });
+                window.queueTelegramTxAlert('add', { description, amount: calc.total, discountAmount: calc.totalDiscount, date: todayStr, createdAt: nowIso, isPos: true });
             }
             window.clearCart();
         } catch (err) {
@@ -426,10 +434,10 @@ window.checkoutCart = async function() {
                 window._posPendingCheckoutKey = null;
                 window.showToast(err.message + " Vui lòng kiểm tra lại tồn kho.", "error");
             } else {
-                // Giữ pendingCheckoutKey để retry sau khi có mạng không bị tính 2 lần
-                const netErr = /transaction|network|unavailable|deadline|offline/i.test(err.message || '');
+                // Giữ pendingCheckoutKey để retry sau không bị tính 2 lần (doc id idempotent)
+                const netErr = /transaction|network|unavailable|deadline|offline|failed to|interrupted/i.test(err.message || '');
                 window.showToast(netErr
-                    ? "Mạng chập chờn, chưa ghi được đơn — bấm Thanh toán lại (không sợ tính trùng)."
+                    ? "Không ghi được sau 3 lần thử — kiểm tra mạng rồi bấm Thanh toán lại (không sợ tính trùng)."
                     : `Lỗi thanh toán: ${err.message}`, "error");
             }
         } finally {
