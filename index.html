@@ -264,6 +264,8 @@
                                     <button id="pos-checkout-btn" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-2xl shadow-md hover:shadow-lg transition text-sm mt-2 disabled:opacity-50 disabled:cursor-not-allowed">
                                         Thanh toán & Xuất hóa đơn
                                     </button>
+                                    <!-- spacer chống cartbar che nút Thanh toán khi scroll đáy (mobile) -->
+                                    <div class="h-16 md:hidden" aria-hidden="true"></div>
                                 </div>
                             </div>
                         </div>
@@ -891,13 +893,6 @@
 
             <!-- Floating Action Buttons -->
             <div id="fab-container" class="fixed bottom-20 md:bottom-8 right-6 z-40 pointer-events-none flex flex-col items-end">
-                 <!-- Mini bar giỏ hàng POS (mobile) — hiện khi có món trong giỏ -->
-                 <div id="pos-cartbar" class="hidden md:hidden fixed bottom-[64px] left-3 right-3 z-[45] bg-brand-600 dark:bg-brand-700 text-white rounded-2xl shadow-xl px-4 py-3.5 flex items-center gap-3 border border-white/20 pointer-events-auto cursor-pointer min-h-[52px]" role="button" aria-label="Xem giỏ hàng chờ thanh toán">
-                    <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
-                    <span id="pos-cartbar-count" class="text-sm font-bold"></span>
-                    <span id="pos-cartbar-total" class="text-sm font-extrabold ml-auto"></span>
-                    <span class="text-xs font-extrabold uppercase tracking-wide bg-white/15 px-4 py-2.5 rounded-xl">Xem giỏ</span>
-                 </div>
                  <div id="fab-actions" class="flex flex-col items-end gap-4 mb-3 transition-all duration-300 ease-in-out opacity-0 -translate-y-4 invisible">
                     <div class="flex items-center gap-3">
                         <span class="text-xs font-bold dark:bg-slate-800 bg-white dark:text-white px-3 py-1.5 rounded-xl shadow-md border border-gray-100 dark:border-slate-700">Thêm nhanh 1 chạm</span>
@@ -927,6 +922,14 @@
                  <button id="fab-toggle-btn" class="pointer-events-auto w-14 h-14 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center shadow-xl transition transform duration-300 hover:scale-105 active:scale-95">
                      <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
                  </button>
+            </div>
+
+            <!-- Mini bar giỏ hàng POS (mobile) — ĐỨC NGOÀI fab-container để không bị switchTab ẩn theo tab; hiện khi có món trong giỏ -->
+            <div id="pos-cartbar" class="hidden md:hidden fixed bottom-[64px] left-3 right-3 z-[45] bg-brand-600 dark:bg-brand-700 text-white rounded-2xl shadow-xl px-4 py-3.5 flex items-center gap-3 border border-white/20 pointer-events-auto cursor-pointer min-h-[52px]" role="button" aria-label="Xem giỏ hàng chờ thanh toán">
+                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+                <span id="pos-cartbar-count" class="text-sm font-bold"></span>
+                <span id="pos-cartbar-total" class="text-sm font-extrabold ml-auto"></span>
+                <span class="text-xs font-extrabold uppercase tracking-wide bg-white/15 px-4 py-2.5 rounded-xl">Xem giỏ</span>
             </div>
 
             <!-- MODALS -->
@@ -1385,21 +1388,21 @@
     </div>
 
     <!-- Script Modules (Loaded Sequentially to avoid CORS issues locally) -->
-    <script src="js/db.js?v=8.9"></script>
-    <script src="js/config.js?v=8.9"></script>
-    <script src="js/theme.js?v=8.9"></script>
-    <script src="js/voice.js?v=8.9"></script>
-    <script src="js/categories.js?v=8.9"></script>
-    <script src="js/promotions.js?v=8.9"></script>
-    <script src="js/products.js?v=8.9"></script>
-    <script src="js/plans.js?v=8.9"></script>
-    <script src="js/transactions.js?v=8.9"></script>
-    <script src="js/pos.js?v=8.9"></script>
-    <script src="js/reports.js?v=8.9"></script>
-    <script src="js/overview.js?v=8.9"></script>
-    <script src="js/backup.js?v=8.9"></script>
-    <script src="js/telegram.js?v=8.9"></script>
-    <script src="js/custom-select.js?v=8.9"></script>
-    <script src="js/app.js?v=8.9"></script>
+    <script src="js/db.js?v=8.10"></script>
+    <script src="js/config.js?v=8.10"></script>
+    <script src="js/theme.js?v=8.10"></script>
+    <script src="js/voice.js?v=8.10"></script>
+    <script src="js/categories.js?v=8.10"></script>
+    <script src="js/promotions.js?v=8.10"></script>
+    <script src="js/products.js?v=8.10"></script>
+    <script src="js/plans.js?v=8.10"></script>
+    <script src="js/transactions.js?v=8.10"></script>
+    <script src="js/pos.js?v=8.10"></script>
+    <script src="js/reports.js?v=8.10"></script>
+    <script src="js/overview.js?v=8.10"></script>
+    <script src="js/backup.js?v=8.10"></script>
+    <script src="js/telegram.js?v=8.10"></script>
+    <script src="js/custom-select.js?v=8.10"></script>
+    <script src="js/app.js?v=8.10"></script>
 </body>
 </html>

@@ -4,7 +4,25 @@
 
 ---
 
-## [Unreleased] — V8.1.2 (phase6c-pos-fixes)
+## [Unreleased] — V8.1.3 (phase6d-checkout-docid)
+
+### Phase 6d — 17/12/2026: ĐÃ KIỂM CHỨNG — fix triệt để lỗi thanh toán + touch cartbar
+
+#### Kiểm chứng bằng Firestore SDK thật (reproduction test)
+Dựng trang test load SDK compat 9.22.2 thật, gọi runTransaction với 8 variant:
+- ❌ `Transaction.get(QUERY)` (where/limit) → **lỗi chính xác ND báo: "Expected type 'Vd', but it was: a custom Pd object"** — bug của SDK khi get Query trong transaction, KHÔNG liên quan dữ liệu
+- ✅ `Transaction.get(DOCUMENT ref)` → hoạt động bình thường
+- ✅ txData primitive / Timestamp / Date trong items → serialize bình thường
+
+#### Fixed — Lỗi thanh toán (nguyên nhân thật, khác giả thiết V8.1.2)
+- Bỏ query dup-check trong transaction; **dùng `checkoutKey` làm DOCUMENT ID** → kiểm trùng bằng `t.get(docRef)` (hoạt động), idempotent tự nhiên (ghi 2 lần = 1 doc, không thể tính trùng)
+
+#### Fixed — Touch cartbar (nguyên nhân thứ 2 phát hiện khi kiểm chứng)
+- **cartbar nằm TRONG `#fab-container` mà `switchTab()` ẩn container này ở tab POS** → bar không nhận touch đúng/không ổn định theo tab. Chuyển cartbar **ra ngoài** fab-container (đứng trực tiếp trong app-container) — tự quản hiển thị mọi tab
+- Hit-test Playwright: điểm giữa bar → trúng bar; điểm giữa badge "Xem giỏ" → trúng badge (đã kiểm chứng `elementFromPoint`)
+- Spacer 64px dưới nút Thanh toán → nút không bị bar che khi scroll đáy panel
+
+### V8.1.2 (phase6c-pos-fixes)
 
 ### Phase 6c — 17/12/2026: Fix 3 lỗi người dùng cuối báo
 

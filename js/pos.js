@@ -186,11 +186,11 @@ window.renderCart = function() {
     cartItemsList.innerHTML = '';
     const calc = window.calculateCart();
 
-    // Mini bar giỏ hàng trên mobile (3f) — cập nhật + toggle
+    // Mini bar giỏ hàng trên mobile (3f + 6d) — hiện khi có món, ở MỌI tab (nhắc giỏ chờ;
+    // click ở tab khác tự quay về POS). Cartbar nằm ngoài fab-container nên không bị switchTab ẩn.
     const cartbar = document.getElementById('pos-cartbar');
     if (cartbar) {
-        const inPos = document.getElementById('content-pos') && !document.getElementById('content-pos').classList.contains('hidden');
-        if (calc.items.length > 0 && inPos) {
+        if (calc.items.length > 0) {
             document.getElementById('pos-cartbar-count').textContent = `${calc.items.reduce((s, i) => s + i.quantity, 0)} món`;
             document.getElementById('pos-cartbar-total').textContent = window.formatCurrency(calc.total);
             cartbar.classList.remove('hidden');
@@ -326,7 +326,7 @@ window.checkoutCart = async function() {
                     items: items,
                     savedOffline: true
                 };
-                await window.transactionsCollection.doc().set(window.sanitizeForFirestore(txData));
+                await window.transactionsCollection.doc(checkoutKey).set(window.sanitizeForFirestore(txData));
                 window._posPendingCheckoutKey = null;
                 window.showToast("Đã lưu trên máy (mất mạng) — sẽ tự đồng bộ khi có mạng!");
                 window.showReceipt(txData, calc.items);
@@ -345,14 +345,14 @@ window.checkoutCart = async function() {
         try {
             const todayStr = window.getTodayVN();
             const nowIso = new Date().toISOString();
-            const txRef = window.transactionsCollection.doc();
+            // Dùng checkoutKey làm DOCUMENT ID — idempotent tự nhiên (ghi 2 lần = 1 doc)
+            const txRef = window.transactionsCollection.doc(checkoutKey);
 
             await window.db.runTransaction(async (t) => {
-                // 1. Kiểm tra trùng: key này đã được ghi chưa (retry mù mạng)
-                const dupSnap = await t.get(
-                    window.transactionsCollection.where('checkoutKey', '==', checkoutKey).limit(1)
-                );
-                if (!dupSnap.empty) {
+                // 1. Kiểm tra trùng bằng get DOCUMENT (Transaction.get với QUERY bị lỗi
+                //    "Expected type 'Vd', but it was: a custom Pd object" trên SDK compat 9.22.2 — đã kiểm chứng)
+                const dupDoc = await t.get(txRef);
+                if (dupDoc.exists) {
                     const err = new Error('ALREADY_COMMITTED');
                     err.code = 'ALREADY_COMMITTED';
                     throw err;
