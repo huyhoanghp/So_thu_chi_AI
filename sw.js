@@ -1,8 +1,8 @@
 ﻿importScripts('./js/db.js');
 
-const CACHE_NAME = 'sothuchi-v8-cache-v8';
+const CACHE_NAME = 'sothuchi-v8-cache-v9';
 // Đảm bảo đúng phiên bản ?v=8.4 khớp với index.html + đủ 15 module
-const V = '8.8';
+const V = '8.9';
 const ASSETS = [
   './',
   './index.html',

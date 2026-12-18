@@ -4,7 +4,14 @@
 
 ---
 
-## [Unreleased] — V8.1
+## [Unreleased] — V8.1.2 (phase6c-pos-fixes)
+
+### Phase 6c — 17/12/2026: Fix 3 lỗi người dùng cuối báo
+
+#### Fixed
+- **Thanh toán lỗi "Expected type ... custom Pd object"**: dữ liệu ghi Firestore chứa object không plain → thêm `sanitizeForFirestore()` (JSON roundtrip) cho toàn bộ txData ở cả 2 path (online transaction + offline queue)
+- **Điểm chạm "Xem giỏ" không chính xác**: cartbar z-index 30 → 45 (trên FAB stack z-40 vốn nuốt touch vùng phải), cao hơn (min-height 52px, badge "Xem giỏ" touch target ~44px), style cốt lõi viết tay trong style.css (class `bottom-[64px]`/`z-[45]`/`md:hidden` không có trong framework.css sinh tự động)
+- **Thông tin phiên bản không đổi mỗi đợt cập nhật**: quy ước mới — MỌI deploy có thay đổi phải bump `APP_VERSION` (V8.1.0 → **V8.1.2**) kèm `APP_BUILD`. Người dùng so version trong Cài đặt là biết bản mới nhất
 
 ### Phase 6b — 17/12/2026: Fix POS không bán được khi offline + cartbar không click được
 

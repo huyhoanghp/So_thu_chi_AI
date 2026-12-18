@@ -251,6 +251,12 @@ window.renderCart = function() {
 // Checkout Giỏ Hàng
 window._posPendingCheckoutKey = null;
 
+// Sanitize dữ liệu trước khi ghi Firestore: loại mọi object không plain
+// (fix lỗi "Expected type ... but it was: a custom object" khi có giá trị lạ từ promotion/product)
+window.sanitizeForFirestore = function (obj) {
+    return JSON.parse(JSON.stringify(obj));
+};
+
 window.checkoutCart = async function() {
     if (window.cart.length === 0) return;
 
@@ -320,7 +326,7 @@ window.checkoutCart = async function() {
                     items: items,
                     savedOffline: true
                 };
-                await window.transactionsCollection.doc().set(txData);
+                await window.transactionsCollection.doc().set(window.sanitizeForFirestore(txData));
                 window._posPendingCheckoutKey = null;
                 window.showToast("Đã lưu trên máy (mất mạng) — sẽ tự đồng bộ khi có mạng!");
                 window.showReceipt(txData, calc.items);
@@ -383,7 +389,7 @@ window.checkoutCart = async function() {
                 }
 
                 // 3. Ghi giao dịch + trừ kho trong cùng một giao dịch nguyên tử
-                const txData = {
+                const txData = window.sanitizeForFirestore({
                     type: 'income',
                     category: 'Bán hàng',
                     description: description,
@@ -396,7 +402,7 @@ window.checkoutCart = async function() {
                     isPos: true,
                     checkoutKey: checkoutKey,
                     items: items
-                };
+                });
                 t.set(txRef, txData);
                 return txData;
             });

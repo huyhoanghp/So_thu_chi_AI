@@ -782,3 +782,18 @@ label.ai-filled::after { content: ' \2728'; }
 
 /* empty-state + hidden: dam bao class an (hidden) thang display:flex cua .empty-state */
 .empty-state.hidden { display: none; }
+
+/* Mini bar gio hang POS (mobile) - viet tay de khong phu thuoc generator arbitrary values */
+#pos-cartbar {
+    position: fixed;
+    bottom: 64px;
+    left: 12px;
+    right: 12px;
+    min-height: 52px;
+    z-index: 45;
+}
+#pos-cartbar .pointer-events-none { pointer-events: none; }
+
+@media (min-width: 768px) {
+    #pos-cartbar { display: none !important; }
+}
