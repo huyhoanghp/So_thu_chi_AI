@@ -93,8 +93,8 @@
         <!-- Nội Dung Ứng Dụng -->
         <div id="app-container" class="hidden flex-1 flex flex-col md:pl-64">
             
-            <div id="fab-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 hidden"></div>
-            <div id="mobile-sidebar-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 hidden md:hidden"></div>
+            <div id="fab-backdrop" class="fixed inset-0 bg-black/55 z-30 hidden"></div>
+            <div id="mobile-sidebar-backdrop" class="fixed inset-0 bg-black/55 z-30 hidden md:hidden"></div>
 
             <!-- Sidebar (Desktop) -->
             <aside class="hidden md:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 fixed inset-y-0 left-0 z-40 transition-colors duration-300">
@@ -935,7 +935,7 @@
             <!-- MODALS -->
 
             <!-- Import Backup Mode Modal (4.3) -->
-            <div id="import-mode-modal" role="dialog" aria-modal="true" aria-labelledby="import-mode-title" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm opacity-0 modal">
+            <div id="import-mode-modal" role="dialog" aria-modal="true" aria-labelledby="import-mode-title" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 my-8 p-6 transition-colors duration-300 transform scale-95 opacity-0">
                     <h3 class="text-lg font-extrabold mb-2 text-gray-900 dark:text-white" id="import-mode-title">Nhập bản sao lưu</h3>
                     <p id="import-mode-desc" class="text-sm text-slate-500 dark:text-slate-400 mb-4"></p>
@@ -955,7 +955,7 @@
             <div id="import-mode-backdrop" class="hidden fixed inset-0 bg-black/40 z-40"></div>
 
             <!-- Quick Add Modal (1 chạm — 3.5) -->
-            <div id="quick-add-modal" role="dialog" aria-modal="true" aria-labelledby="quick-add-title" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm opacity-0 modal">
+            <div id="quick-add-modal" role="dialog" aria-modal="true" aria-labelledby="quick-add-title" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 my-8 p-6 transition-colors duration-300 transform scale-95 opacity-0">
                     <h3 class="text-lg font-extrabold mb-4 text-gray-900 dark:text-white" id="quick-add-title">Thêm nhanh</h3>
                     <form id="quick-add-form" class="space-y-4">
@@ -991,7 +991,7 @@
             </div>
 
             <!-- Form Modal (Giao dịch / Kế hoạch) -->
-            <div id="form-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/50 backdrop-blur-sm opacity-0 modal">
+            <div id="form-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-xl rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 my-8 p-6 sm:p-8 transition-colors duration-300 transform scale-95 opacity-0">
                     <h3 class="text-xl font-bold mb-6 text-gray-900 dark:text-white" id="modal-title">Thêm Giao Dịch</h3>
                     <div id="ai-prefill-banner" class="hidden mb-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400 text-sm font-semibold rounded-2xl px-4 py-3 flex items-center gap-2">
@@ -1094,7 +1094,7 @@
             </div>
 
             <!-- Product Modal -->
-            <div id="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/50 backdrop-blur-sm opacity-0 modal">
+            <div id="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 my-8 p-6 sm:p-8 transition-colors duration-300 transform scale-95 opacity-0">
                     <h3 class="text-xl font-bold mb-6 text-gray-900 dark:text-white" id="product-modal-title">Thêm Sản Phẩm Mới</h3>
                     <form id="product-form" class="space-y-4">
@@ -1145,7 +1145,7 @@
             </div>
 
             <!-- Complete Plan Modal -->
-            <div id="complete-plan-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/50 backdrop-blur-sm opacity-0 modal">
+            <div id="complete-plan-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 my-8 p-6 sm:p-8 transition-colors duration-300 transform scale-95 opacity-0">
                     <h3 class="text-xl font-bold mb-4">Xác nhận hoàn thành kế hoạch</h3>
                     <p class="text-sm text-slate-550 dark:text-slate-400 mb-4" id="complete-plan-description"></p>
@@ -1164,7 +1164,7 @@
             </div>
 
             <!-- Confirmation Modal -->
-            <div id="confirmation-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm opacity-0 modal">
+            <div id="confirmation-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 p-6 transition-all duration-300 transform scale-95 opacity-0">
                     <h3 class="text-lg font-bold mb-2" id="confirmation-title">Xác nhận</h3>
                     <p class="text-sm text-slate-500 dark:text-slate-400 mb-6" id="confirmation-message"></p>
@@ -1183,7 +1183,7 @@
             </div>
 
             <!-- Receipt Modal [NEW] -->
-            <div id="receipt-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/60 backdrop-blur-sm opacity-0 modal">
+            <div id="receipt-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 my-8 p-6 transition-all duration-300 transform scale-95 opacity-0">
                     <div id="receipt-body" class="p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800/80 mb-6">
                         <!-- Dynamic Receipt details -->
@@ -1201,7 +1201,7 @@
             </div>
 
             <!-- AI Entry Modal -->
-            <div id="ai-entry-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/50 backdrop-blur-sm opacity-0 modal">
+            <div id="ai-entry-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 my-8 p-6 sm:p-8 transition-colors duration-300 transform scale-95 opacity-0">
                     <h3 class="text-xl font-bold mb-4 text-gray-900 dark:text-white flex items-center gap-2">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" /></svg>
@@ -1240,7 +1240,7 @@
             </div>
             
             <!-- Quick Add POS Modal -->
-            <div id="quick-add-pos-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm opacity-0 modal">
+            <div id="quick-add-pos-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 p-6 transition-all duration-300 transform scale-95 opacity-0">
                     <h3 class="text-lg font-bold mb-4 text-gray-900 dark:text-white">Thêm món bán nhanh</h3>
                     <form id="quick-add-pos-form" class="space-y-4">
@@ -1265,7 +1265,7 @@
             </div>
 
             <!-- Promotion Modal -->
-            <div id="promotion-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-modal-title" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/50 backdrop-blur-sm opacity-0 modal">
+            <div id="promotion-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-modal-title" class="fixed inset-0 z-50 overflow-y-auto hidden flex items-start md:items-center justify-center p-4 bg-black/60 opacity-0 modal">
                 <div class="bg-white dark:bg-slate-900 w-full max-w-xl rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-800 my-8 p-6 sm:p-8 transition-colors duration-300 transform scale-95 opacity-0">
                     <h3 class="text-xl font-bold mb-6 text-gray-900 dark:text-white" id="promotion-modal-title">Thêm chương trình khuyến mại</h3>
                     <form id="promotion-form" class="space-y-4">
@@ -1342,7 +1342,7 @@
             </div>
 
             <!-- Mobile Bottom Sheet More Menu -->
-            <div id="more-menu-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 hidden"></div>
+            <div id="more-menu-backdrop" class="fixed inset-0 bg-black/55 z-40 hidden"></div>
             <div id="more-menu-sheet" class="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-slate-900 border-t border-gray-200 dark:border-slate-800 rounded-t-3xl p-6 bottom-sheet hidden-sheet transition-colors duration-300">
                 <div class="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-slate-800">
                     <h4 class="font-extrabold text-slate-800 dark:text-white text-base">Xem thêm chức năng</h4>
@@ -1388,21 +1388,21 @@
     </div>
 
     <!-- Script Modules (Loaded Sequentially to avoid CORS issues locally) -->
-    <script src="js/db.js?v=8.14"></script>
-    <script src="js/config.js?v=8.14"></script>
-    <script src="js/theme.js?v=8.14"></script>
-    <script src="js/voice.js?v=8.14"></script>
-    <script src="js/categories.js?v=8.14"></script>
-    <script src="js/promotions.js?v=8.14"></script>
-    <script src="js/products.js?v=8.14"></script>
-    <script src="js/plans.js?v=8.14"></script>
-    <script src="js/transactions.js?v=8.14"></script>
-    <script src="js/pos.js?v=8.14"></script>
-    <script src="js/reports.js?v=8.14"></script>
-    <script src="js/overview.js?v=8.14"></script>
-    <script src="js/backup.js?v=8.14"></script>
-    <script src="js/telegram.js?v=8.14"></script>
-    <script src="js/custom-select.js?v=8.14"></script>
-    <script src="js/app.js?v=8.14"></script>
+    <script src="js/db.js?v=8.15"></script>
+    <script src="js/config.js?v=8.15"></script>
+    <script src="js/theme.js?v=8.15"></script>
+    <script src="js/voice.js?v=8.15"></script>
+    <script src="js/categories.js?v=8.15"></script>
+    <script src="js/promotions.js?v=8.15"></script>
+    <script src="js/products.js?v=8.15"></script>
+    <script src="js/plans.js?v=8.15"></script>
+    <script src="js/transactions.js?v=8.15"></script>
+    <script src="js/pos.js?v=8.15"></script>
+    <script src="js/reports.js?v=8.15"></script>
+    <script src="js/overview.js?v=8.15"></script>
+    <script src="js/backup.js?v=8.15"></script>
+    <script src="js/telegram.js?v=8.15"></script>
+    <script src="js/custom-select.js?v=8.15"></script>
+    <script src="js/app.js?v=8.15"></script>
 </body>
 </html>

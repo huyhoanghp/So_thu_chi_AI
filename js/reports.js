@@ -179,12 +179,11 @@ window.renderOverviewReport = function(currentData, previousData) {
         if (!ctx) return;
         
         const existingChart = Chart.getChart(canvasId);
-        if (existingChart) existingChart.destroy();
         
         const points = dataPoints.length >= 2 ? dataPoints : (dataPoints.length === 1 ? [dataPoints[0], dataPoints[0]] : [0, 0]);
         const labels = points.map((_, i) => i);
         
-        new Chart(ctx, {
+        drawSparkline._instance = window.upsertChart(existingChart, ctx, {
             type: 'line',
             data: {
                 labels: labels,
@@ -276,10 +275,7 @@ window.renderOverviewReport = function(currentData, previousData) {
         });
     };
 
-    // --- Charts ---
-    if (revenuePieChart) revenuePieChart.destroy();
-    if (expensePieChart) expensePieChart.destroy();
-    if (cashflowTrendChart) cashflowTrendChart.destroy();
+    // --- Charts: giữ instance giữa các lần render — upsertChart tự update-in-place (Phase 9) ---
 
     const isDark = document.documentElement.classList.contains('dark');
     const textColor = isDark ? '#94a3b8' : '#475569';
@@ -295,7 +291,7 @@ window.renderOverviewReport = function(currentData, previousData) {
         }, {});
         const revenueColors = ['#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#14b8a6', '#0284c7'];
         
-        revenuePieChart = new Chart(revenuePieChartCtx, {
+        revenuePieChart = window.upsertChart(revenuePieChart, revenuePieChartCtx, {
             type: 'doughnut',
             data: {
                 labels: Object.keys(revenueByCategory),
@@ -334,7 +330,7 @@ window.renderOverviewReport = function(currentData, previousData) {
         }, {});
         const expenseColors = ['#ef4444', '#f97316', '#eab308', '#ec4899', '#8b5cf6', '#a855f7', '#f43f5e'];
         
-        expensePieChart = new Chart(expensePieChartCtx, {
+        expensePieChart = window.upsertChart(expensePieChart, expensePieChartCtx, {
             type: 'doughnut',
             data: {
                 labels: Object.keys(expenseByCategory),
@@ -371,7 +367,7 @@ window.renderOverviewReport = function(currentData, previousData) {
         const expenseData = sortedDates.map(date => dataByDate[date].expense);
         const profitData = sortedDates.map(date => dataByDate[date].income - dataByDate[date].expense);
 
-        cashflowTrendChart = new Chart(cashflowTrendChartCtx, {
+        cashflowTrendChart = window.upsertChart(cashflowTrendChart, cashflowTrendChartCtx, {
             type: 'bar',
             data: {
                 labels: sortedDates,
@@ -568,7 +564,7 @@ window.renderProductPerformanceReports = function(source) {
     };
 
     // Top Selling Chart (Cột ngang với gradient + neon)
-    if (topSellingChart) topSellingChart.destroy();
+    if (topSellingChart) { topSellingChart.destroy(); topSellingChart = null; }
     const topSellingChartCtx = document.getElementById('top-selling-chart')?.getContext('2d');
     const topSellingEmpty = document.getElementById('top-selling-empty');
     if (topSellingChartCtx) {
@@ -615,7 +611,7 @@ window.renderProductPerformanceReports = function(source) {
     }
 
     // Top Profit Chart (Cột ngang với gradient indigo)
-    if (topProfitChart) topProfitChart.destroy();
+    if (topProfitChart) { topProfitChart.destroy(); topProfitChart = null; }
     const topProfitChartCtx = document.getElementById('top-profit-chart')?.getContext('2d');
     const topProfitEmpty = document.getElementById('top-profit-empty');
     if (topProfitChartCtx) {
@@ -662,7 +658,7 @@ window.renderProductPerformanceReports = function(source) {
     }
 
     // --- Product Trend Chart (chỉ hiện khi chọn ít nhất 1 sản phẩm cụ thể) ---
-    if (productSalesTrendChart) productSalesTrendChart.destroy();
+    if (productSalesTrendChart) { productSalesTrendChart.destroy(); productSalesTrendChart = null; }
     
     const hasSalesData = Object.keys(allProductStats).length > 0;
     if (selectedProductIds.length > 0 && hasSalesData && chartContainer && productSalesTrendChartCtx) {
@@ -783,7 +779,7 @@ window.renderInventoryReport = function() {
     tableDiv.innerHTML = tableHTML;
 
     // Render Inventory Pie Chart (Cơ cấu vốn tồn kho)
-    if (inventoryPieChart) inventoryPieChart.destroy();
+    if (inventoryPieChart) { inventoryPieChart.destroy(); inventoryPieChart = null; }
     const inventoryPieChartCtx = document.getElementById('inventory-pie-chart')?.getContext('2d');
     const inventoryLegendContainer = document.getElementById('inventory-legend-container');
     

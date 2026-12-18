@@ -1,5 +1,10 @@
 // --- PRODUCTS MANAGEMENT MODULE ---
 
+// Hiệu năng Phase 9: render tối đa 60 item/lần + nút "Hiện thêm" (300 SP = ~4000 nodes
+// rebuild mỗi lần gõ là nguyên nhân lag chính trên điện thoại)
+const PRODUCT_PAGE_SIZE = 60;
+let productRenderLimit = PRODUCT_PAGE_SIZE;
+
 window.renderProductList = function(source) {
     const productList = document.getElementById('product-list');
     const productEmptyState = document.getElementById('product-empty-state');
@@ -9,8 +14,27 @@ window.renderProductList = function(source) {
     if (productEmptyState) {
         productEmptyState.style.display = source.length === 0 ? 'block' : 'none';
     }
-    source.forEach(product => productList.appendChild(window.createProductElement(product)));
+    const visible = source.slice(0, productRenderLimit);
+    visible.forEach(product => productList.appendChild(window.createProductElement(product)));
+
+    const oldMore = document.getElementById('product-load-more');
+    if (oldMore) oldMore.remove();
+    if (source.length > visible.length) {
+        const wrap = document.createElement('li');
+        const more = document.createElement('button');
+        more.id = 'product-load-more';
+        more.className = 'w-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-brand-600 dark:text-brand-400 font-bold text-sm transition hover:bg-slate-200 dark:hover:bg-slate-700';
+        more.textContent = `Hiện thêm ${Math.min(PRODUCT_PAGE_SIZE, source.length - visible.length)} sản phẩm (còn ${source.length - visible.length})`;
+        more.addEventListener('click', () => {
+            productRenderLimit += PRODUCT_PAGE_SIZE;
+            window.renderProductList(source);
+        });
+        wrap.appendChild(more);
+        productList.appendChild(wrap);
+    }
 };
+
+window.resetProductRenderLimit = function() { productRenderLimit = PRODUCT_PAGE_SIZE; };
 
 window.createProductElement = function(product) {
     const { id, name, costPrice, sellingPrice, stock, image } = product;
@@ -238,6 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
     productForm?.addEventListener('submit', window.handleProductFormSubmit);
     productForm?.querySelectorAll('.cancel-btn').forEach(btn => btn.addEventListener('click', window.closeProductModal));
     searchProductsInput?.addEventListener('input', window.debounce(() => {
+        window.resetProductRenderLimit();
         if (window.renderAll) window.renderAll();
     }, 300));
 });

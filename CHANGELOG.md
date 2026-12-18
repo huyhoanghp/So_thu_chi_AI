@@ -4,7 +4,34 @@
 
 ---
 
-## [Unreleased] — V8.1.7 (phase8-security-rules)
+## [Unreleased] — V8.2.0 (phase9-perf-lag)
+
+### Phase 9 — 19/12/2026: Audit & khắc phục lag/tương tác không mượt trên điện thoại
+
+#### Phân tích (Playwright + CPU throttle 4x = điện thoại tầm trung, 300 SP / 500 GD)
+| Điểm nghẽn | Trước | Sau | Cách khắc phục |
+|---|---|---|---|
+| Mở tab POS | 578ms | **100ms (-83%)** | Grid render 60 card + nút "Hiện thêm" (thay rebuild 300 card/~4000 nodes) |
+| Gõ tìm kiếm Kho | ~900ms | **~300ms render** | Pagination 60 item + reset limit khi đổi từ khóa |
+| Mở Tổng quan | 1475ms | **526ms (-64%)** | Chart update-in-place (`upsertChart`) + tắt animation mobile |
+| Mở Báo cáo | 330ms | **148ms (-55%)** | 4 chart chính update-in-place, 4 chart phụ destroy rõ ràng |
+| Burst khởi động | 4 onSnapshot → 4 renderAll | **1 renderAll** | `scheduleRenderAll` gộp 120ms |
+| Blur compositing | 13 overlay backdrop-blur | **0** | Bỏ `backdrop-blur-sm` modal/backdrop → nền đen đặc |
+| DOM sau seed | 5175 nodes | **3953 nodes** | Pagination |
+
+Scroll POS 61 FPS (ổn); memory 17MB; 0 lỗi JS
+
+#### Files
+- `js/pos.js` + `js/products.js`: render 60/lần + nút "Hiện thêm" + reset limit theo từ khóa
+- `js/config.js`: `upsertChart()` helper (update-in-place + animation=false mobile)
+- `js/overview.js`, `js/reports.js`: dùng upsertChart; giữ instance giữa lần render
+- `js/app.js`: `scheduleRenderAll()` coalesce 4 onSnapshot
+- `index.html`: bỏ 13 backdrop-blur
+
+#### Verified (Playwright, CPU 4x)
+POS/Overview/Dashboard số trên ✓; nút "Hiện thêm" 60→120 cả 2 nơi ✓; regression: checkout retry ✓, FAB 4 modal ✓, danh mục↔sản phẩm ✓, dark theme ✓, cartbar ✓
+
+## V8.1.7 (phase8-security-rules)
 
 ### Phase 8 — 18/12/2026: Firestore Security Rules (P0 mục cuối)
 

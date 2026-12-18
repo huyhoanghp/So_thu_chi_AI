@@ -41,8 +41,8 @@ window.formatCurrency = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency
 // --- Phiên bản ứng dụng (hiển thị trong Cài đặt → Về ứng dụng; đồng bộ với sw.js CACHE_NAME + orchestrator index.html)
 // Quy ước (yêu cầu ND): MỌI lần deploy có thay đổi phải bump BOTH:
 //   APP_VERSION = V8.1.<n> (n tăng 1 mỗi deploy)  +  APP_BUILD = nhãn đợt sửa
-window.APP_VERSION = 'V8.1.7';
-window.APP_BUILD = 'phase7b-a11y-p0-audit';
+window.APP_VERSION = 'V8.2.0';
+window.APP_BUILD = 'phase9-perf-lag';
 
 // Escape HTML — BẮT BUỘC dùng cho mọi dữ liệu người dùng/AI chèn vào innerHTML (chống XSS)
 window.esc = (val) => String(val == null ? '' : val)
@@ -56,6 +56,22 @@ window.esc = (val) => String(val == null ? '' : val)
 window.debounce = (fn, wait = 300) => {
     let t;
     return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); };
+};
+
+// Phase 9 — hiệu năng chart: cập nhật chart cũ thay vì destroy/recreate mỗi lần dữ liệu
+// đổi (tránh GC + layout lại toàn bộ canvas); tắt animation trên mobile (điện thoại
+// CPU yếu, animation Chart.js là một trong hai nguyên nhân tab Tổng quan mở chậm).
+window.upsertChart = function (existing, ctx, config) {
+    if (typeof window.Chart === 'undefined') return null;
+    if (window.innerWidth < 768 && config.options) config.options.animation = false;
+    if (existing && existing.canvas === ctx.canvas) {
+        existing.data = config.data;
+        existing.options = config.options;
+        existing.update('none');
+        return existing;
+    }
+    if (existing) existing.destroy();
+    return new window.Chart(ctx, config);
 };
 
 // --- Timezone helpers (mặc định Asia/Ho_Chi_Minh, tránh lệch ngày lúc nửa đêm do UTC) ---window.TZ_VN = 'Asia/Ho_Chi_Minh';

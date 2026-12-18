@@ -127,8 +127,18 @@ window.switchTab = function(tab) {
     }
 };
 
-window.renderAll = function() {
-    const searchPlanInput = document.getElementById('search-plan');
+// Phase 9: gộp nhiều onSnapshot đến gần nhau (burst khi khởi động/ghi hàng loạt)
+// thành MỘT lần renderAll duy nhất — tránh 4 lần re-render liên tiếp gây khựng
+let _renderAllTimer = null;
+window.scheduleRenderAll = function() {
+    if (_renderAllTimer) return;
+    _renderAllTimer = setTimeout(() => {
+        _renderAllTimer = null;
+        window.renderAll();
+    }, 120);
+};
+
+window.renderAll = function() {    const searchPlanInput = document.getElementById('search-plan');
     const searchHistoryInput = document.getElementById('search-history');
     const searchProductsInput = document.getElementById('search-products');
 
@@ -205,7 +215,7 @@ window.listenForData = function() {
             });
         setItem('transactions', window.transactions).catch(err => console.error("Error writing transactions to IndexedDB:", err));
         if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
-        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.renderAll();
+        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.scheduleRenderAll();
         if (loadingOverlay) loadingOverlay.style.display = 'none';
     }, err => window.showError("Không thể tải lịch sử giao dịch: " + err.message)), { includeMetadataChanges: true });
 
@@ -218,7 +228,7 @@ window.listenForData = function() {
             });
         setItem('plans', window.plans).catch(err => console.error("Error writing plans to IndexedDB:", err));
         if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
-        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.renderAll();
+        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.scheduleRenderAll();
     }, err => window.showError("Không thể tải danh sách kế hoạch: " + err.message)), { includeMetadataChanges: true });
 
     window.firestoreUnsubscribes.push(window.productsCollection.onSnapshot(snapshot => {
@@ -226,7 +236,7 @@ window.listenForData = function() {
             .sort((a, b) => a.name.localeCompare(b.name));
         setItem('products', window.products).catch(err => console.error("Error writing products to IndexedDB:", err));
         if (window.updateSyncStatus) window.updateSyncStatus(navigator.onLine ? (snapshot.metadata.fromCache ? 'cached' : 'synced') : 'offline');
-        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.renderAll();
+        if (snapshot.docChanges({ includeMetadataChanges: true }).length > 0) window.scheduleRenderAll();
         
         const filter = document.getElementById('product-report-filter');
         if (filter) {

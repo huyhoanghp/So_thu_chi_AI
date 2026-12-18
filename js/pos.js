@@ -3,6 +3,11 @@
 window.cart = [];
 
 // Render Product List in POS Grid
+// Hiệu năng Phase 9: render tối đa 60 card/lần + nút "Hiện thêm" (reset khi đổi từ khóa)
+const POS_PAGE_SIZE = 60;
+let posRenderLimit = POS_PAGE_SIZE;
+let posLastTerm = null;
+
 window.renderPOSProducts = function() {
     const posProductGrid = document.getElementById('pos-product-grid');
     const posEmptyState = document.getElementById('pos-empty-state');
@@ -10,6 +15,10 @@ window.renderPOSProducts = function() {
     if (!posProductGrid) return;
 
     const term = (searchPosInput?.value || '').toLowerCase().trim();
+    if (term !== posLastTerm) {
+        posLastTerm = term;
+        posRenderLimit = POS_PAGE_SIZE;
+    }
     const source = window.products.filter(p => {
         if (!term) return true;
         return p.name.toLowerCase().includes(term);
@@ -21,7 +30,8 @@ window.renderPOSProducts = function() {
         posEmptyState.style.display = source.length === 0 ? 'block' : 'none';
     }
 
-    source.forEach(product => {
+    const visible = source.slice(0, posRenderLimit);
+    visible.forEach(product => {
         const div = document.createElement('div');
         div.className = 'product-card bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800/80 p-2.5 sm:p-4 rounded-2xl shadow-sm flex flex-col justify-between hover:shadow-md transition duration-200 active:scale-95';
         div.dataset.productId = product.id;
@@ -65,6 +75,21 @@ window.renderPOSProducts = function() {
 
         frag.appendChild(div);
     });
+
+    // Nút "Hiện thêm" khi còn sản phẩm chưa render (Phase 9)
+    const oldMore = document.getElementById('pos-load-more');
+    if (oldMore) oldMore.remove();
+    if (source.length > visible.length) {
+        const more = document.createElement('button');
+        more.id = 'pos-load-more';
+        more.className = 'col-span-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-brand-600 dark:text-brand-400 font-bold text-sm transition hover:bg-slate-200 dark:hover:bg-slate-700';
+        more.textContent = `Hiện thêm ${Math.min(POS_PAGE_SIZE, source.length - visible.length)} sản phẩm (còn ${source.length - visible.length})`;
+        more.addEventListener('click', () => {
+            posRenderLimit += POS_PAGE_SIZE;
+            window.renderPOSProducts();
+        });
+        frag.appendChild(more);
+    }
 
     posProductGrid.appendChild(frag);
 

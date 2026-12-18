@@ -172,7 +172,7 @@
     function renderTrendChart(isDark) {
         const ctx = document.getElementById('ov-trend-chart');
         if (!ctx || typeof Chart === 'undefined') return;
-        if (trendChart) { trendChart.destroy(); trendChart = null; }
+        // giữ instance để update-in-place (Phase 9)
 
         const byDate = {};
         (window.transactions || []).forEach(t => {
@@ -202,7 +202,7 @@
             return `${dd}/${m}`;
         });
 
-        trendChart = new Chart(ctx.getContext('2d'), {
+        trendChart = window.upsertChart(trendChart, ctx.getContext('2d'), {
             type: 'bar',
             data: {
                 labels,
@@ -229,7 +229,7 @@
         const ctx = document.getElementById('ov-expense-pie');
         const legendEl = document.getElementById('ov-expense-legend');
         if (!ctx) return;
-        if (expensePie) { expensePie.destroy(); expensePie = null; }
+        // giữ instance để update-in-place (Phase 9)
 
         const expenses = txs.filter(t => t.type === 'expense');
         if (expenses.length === 0) {
@@ -245,7 +245,7 @@
         const labels = Object.keys(byCat);
         const total = Object.values(byCat).reduce((s, v) => s + v, 0);
 
-        expensePie = new Chart(ctx.getContext('2d'), {
+        expensePie = window.upsertChart(expensePie, ctx.getContext('2d'), {
             type: 'doughnut',
             data: {
                 labels,
