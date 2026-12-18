@@ -743,6 +743,9 @@ document.addEventListener('DOMContentLoaded', () => {
     importProductSelect?.addEventListener('change', () => window.handleImportProductSelection(false));
     importQuantityInput?.addEventListener('input', window.handleImportQuantityChange);
     
+    // 7b — đổi DANH MỤC cũng phải ẩn/hiện section tương ứng (section nhập hàng chỉ với "Nhập hàng")
+    document.getElementById('category')?.addEventListener('change', () => window.updateFormFieldsVisibility());
+    
     exportXlsxBtn?.addEventListener('click', window.exportToXLSX);
     searchHistoryInput?.addEventListener('input', window.debounce(() => {
         if (window.renderAll) window.renderAll();

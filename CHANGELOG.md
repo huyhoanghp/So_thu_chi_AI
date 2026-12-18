@@ -4,7 +4,30 @@
 
 ---
 
-## [Unreleased] — V8.1.5 (phase6f-fab-cartbar-balance)
+## [Unreleased] — V8.1.6 (phase7-midnight-blue)
+
+### Phase 7 — 18/12/2026: 4 phản hồi ND (FAB cảm ứng, dropdown danh mục, đồng bộ style, giao diện tối mới)
+
+#### 1. FAB "+" chuẩn cảm ứng (ND: khó nhận diện)
+- Tăng 56 → **64px**, gradient sky→indigo + glow, pulse ring nhẹ thu hút, :active scale 0.88 phản hồi chạm rõ
+
+#### 2. Đổi danh mục → section sản phẩm cập nhật (bug)
+- **Nguyên nhân**: thiếu listener `change` trên `#category` — đổi danh mục không gọi `updateFormFieldsVisibility()` → section nhập hàng (dropdown sản phẩm) không ẩn/hiện
+- Fix: thêm listener; xác nhận "Nhập hàng" hiện section, danh mục khác ẩn
+
+#### 3. Đồng bộ style form giao dịch
+- Nút submit form thêm shadow-md đồng bộ các nút khác; toàn bộ modal/menu/select dùng chung token màu (bỏ ngoại lệ glass)
+
+#### 4. Giao diện tối "Midnight Blue" — thay đổi toàn diện (ND không thích style cũ)
+- **Bỏ hoàn toàn glassmorphism** (backdrop-filter blur, gradient glass, glow neon, !important phủ) — "style cũ" ND không thích chính là glass xanh mờ đục
+- Palette mới: nền #0B1220 → modal/card #101A2E → panel #16223B → input #0E1728, viền xanh tím mờ rgba(148,178,255,.10), chữ #E8F0FE/#A9BAD8, accent sky giữ
+- Remap toàn bộ bảng dark của framework.css (35 selector); product-card, custom-select, multiselect, settings tabs, radio selector, toast, chat, mobile-report select tất cả đồng bộ phẳng
+- Hiệu năng: bỏ blur → render nhanh hơn (POS 183ms, memory 15MB)
+
+#### Verified (Playwright)
+- FAB hit-test ✓ menu + 4 nút hành động ✓; import-section ẩn/hiện theo danh mục ✓; dark: body #0B1220, card #101A2E, border/chuẩn token ✓; 0 overflow 5 tab ✓; checkout retry ✓; cartbar narrow/FAB cân bằng giữ nguyên ✓
+
+### V8.1.5 (phase6f-fab-cartbar-balance)
 
 ### Phase 6f — 17/12/2026: Cân bằng tổng thể FAB ↔ cartbar (fix nút "+" không bấm được)
 
