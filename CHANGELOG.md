@@ -4,7 +4,17 @@
 
 ---
 
-## [Unreleased] — V8.1.7 (phase7b-a11y-p0-audit)
+## [Unreleased] — V8.1.7 (phase8-security-rules)
+
+### Phase 8 — 18/12/2026: Firestore Security Rules (P0 mục cuối)
+
+#### Verified — kiểm chứng bằng Firestore SDK thật (không đăng nhập)
+- Read transactions / read root artifacts / **write** / list users: toàn bộ `permission-denied` ✓
+- ND đã publish rules chuẩn `isOwner`: `request.auth.uid == userId` — chặn cross-user theo thiết kế
+- Path `/artifacts/{projectId}/users/{uid}/...` (js/app.js:405) giữ nguyên — app không bị ảnh hưởng
+- File: `firestore.rules` (rules chuẩn + hướng dẫn 2 cách áp dụng), `firebase.json` (CLI-ready)
+
+### V8.1.7 (phase7b-a11y-p0-audit)
 
 ### Phase 7b — 18/12/2026: Audit P0 bảo mật + Accessibility (P3)
 
