@@ -4,7 +4,25 @@
 
 ---
 
-## [Unreleased] — V8.1.6 (phase7-midnight-blue)
+## [Unreleased] — V8.1.7 (phase7b-a11y-p0-audit)
+
+### Phase 7b — 18/12/2026: Audit P0 bảo mật + Accessibility (P3)
+
+#### P0 security audit — KẾT QUẢ SẠCH
+- AI output: `renderChat` escape HTML trước render, chỉ cho phép **đậm** + xuống dòng (chống XSS từ model) ✓
+- Data minimization AI insights: chỉ gửi tổng hợp kỳ + danh mục + 10 giao dịch gần nhất đã ẩn danh (không kèm khách hàng) ✓
+- Gemini key + Telegram token: lưu localStorage từ input ND, không hardcode, không export qua backup ✓
+- Firebase `apiKey`: client config public-by-design (an toàn nhờ Security Rules — **ND cần tự kiểm Security Rules trên Firebase Console**)
+- Lỗi HTML: thiếu quote `stroke-linejoin` SVG mobile-menu-btn (browser tự vá, giờ sửa chuẩn)
+
+#### Accessibility (P3) — DOM audit tự động
+- Thêm `aria-label` cho 3 nút icon: menu mobile, đổi theme mobile, đóng menu "Xem thêm" ✓
+- 0 input/select thiếu label; 0 img thiếu alt; còn lại đã có aria-label/title ✓
+
+#### Verified (Playwright)
+- a11y audit: 0 icon button vô danh, 0 input vô nhãn, 0 img thiếu alt ✓; regression smoke12 pass ✓
+
+### V8.1.6 (phase7-midnight-blue)
 
 ### Phase 7 — 18/12/2026: 4 phản hồi ND (FAB cảm ứng, dropdown danh mục, đồng bộ style, giao diện tối mới)
 
