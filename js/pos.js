@@ -278,6 +278,64 @@ window.checkoutCart = async function() {
             window._posPendingCheckoutKey = checkoutKey;
         }
 
+        // OFFLINE: Firestore runTransaction không hoạt động khi mất mạng — ghi trực tiếp
+        // qua persistence queue (tự đồng bộ + flush khi có mạng lại). Không kiểm trùng/kho
+        // real-time được: chấp nhận rủi ro thấp để người bán vẫn bán được khi wifi chập chờn.
+        if (!navigator.onLine) {
+            try {
+                const todayStr = window.getTodayVN();
+                const nowIso = new Date().toISOString();
+                const items = calc.items.map(item => {
+                    const isVirtual = item.product.id && String(item.product.id).startsWith('quick_');
+                    let newStock = null;
+                    if (!isVirtual) {
+                        newStock = (Number(item.product.stock) || 0) - item.quantity;
+                        // Hàng đợi cập nhật kho (persistence flush khi online); doc chưa có thì bỏ qua kho
+                        window.productsCollection.doc(item.product.id).update({ stock: newStock }).catch(() => {});
+                    }
+                    return {
+                        productId: item.product.id,
+                        productName: item.product.name,
+                        quantity: item.quantity,
+                        price: item.product.sellingPrice,
+                        costPrice: item.product.costPrice || 0,
+                        discount: item.discount,
+                        total: item.total,
+                        promoId: item.promoId || null,
+                        newStock: newStock
+                    };
+                });
+                const txData = {
+                    type: 'income',
+                    category: 'Bán hàng',
+                    description: description,
+                    amount: calc.total,
+                    discountAmount: calc.totalDiscount,
+                    date: todayStr,
+                    createdAt: nowIso,
+                    customerName: customerName,
+                    customerNote: customerNote,
+                    isPos: true,
+                    checkoutKey: checkoutKey,
+                    items: items,
+                    savedOffline: true
+                };
+                await window.transactionsCollection.doc().set(txData);
+                window._posPendingCheckoutKey = null;
+                window.showToast("Đã lưu trên máy (mất mạng) — sẽ tự đồng bộ khi có mạng!");
+                window.showReceipt(txData, calc.items);
+                if (typeof window.queueTelegramTxAlert === 'function') {
+                    window.queueTelegramTxAlert('add', { description, amount: calc.total, discountAmount: calc.totalDiscount, date: todayStr, createdAt: nowIso, isPos: true });
+                }
+                window.clearCart();
+            } catch (err) {
+                window.showToast(`Lỗi lưu offline: ${err.message} — dữ liệu vẫn giữ nguyên để thử lại.`, "error");
+            } finally {
+                if (checkoutBtn) { checkoutBtn.disabled = false; }
+            }
+            return;
+        }
+
         try {
             const todayStr = window.getTodayVN();
             const nowIso = new Date().toISOString();
@@ -363,7 +421,10 @@ window.checkoutCart = async function() {
                 window.showToast(err.message + " Vui lòng kiểm tra lại tồn kho.", "error");
             } else {
                 // Giữ pendingCheckoutKey để retry sau khi có mạng không bị tính 2 lần
-                window.showToast(`Lỗi thanh toán: ${err.message}`, "error");
+                const netErr = /transaction|network|unavailable|deadline|offline/i.test(err.message || '');
+                window.showToast(netErr
+                    ? "Mạng chập chờn, chưa ghi được đơn — bấm Thanh toán lại (không sợ tính trùng)."
+                    : `Lỗi thanh toán: ${err.message}`, "error");
             }
         } finally {
             if (checkoutBtn) { checkoutBtn.disabled = false; }
@@ -519,7 +580,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     searchPosInput?.addEventListener('input', window.debounce(() => window.renderPOSProducts(), 300));
     document.getElementById('pos-cartbar')?.addEventListener('click', () => {
-        document.getElementById('pos-cart-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const panel = document.getElementById('pos-cart-panel');
+        if (!panel) return;
+        // Cartbar có thể hiện khi đang ở tab khác (nhắc giỏ chờ thanh toán) — quay lại POS trước rồi mới cuộn tới giỏ
+        if (panel.offsetParent === null) {
+            if (typeof window.switchTab === 'function') window.switchTab('pos');
+            setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+        } else {
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     });
     clearCartBtn?.addEventListener('click', window.clearCart);
     checkoutBtn?.addEventListener('click', window.checkoutCart);

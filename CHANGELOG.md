@@ -6,6 +6,15 @@
 
 ## [Unreleased] — V8.1
 
+### Phase 6b — 17/12/2026: Fix POS không bán được khi offline + cartbar không click được
+
+#### Fixed — Người dùng cuối báo cáo
+- **"Lên giao dịch bán hàng không thành công"**: Firestore `runTransaction` không hoạt động khi mất mạng → POS luôn báo lỗi. Giờ khi offline POS ghi trực tiếp qua persistence queue (tự đồng bộ khi có mạng, kèm nhãn `savedOffline`), toast "Đã lưu trên máy — sẽ tự đồng bộ". Khi online mà mạng chập chờn: thông báo rõ "bấm Thanh toán lại — không sợ tính trùng" (idempotency key giữ nguyên)
+- **"Thông báo giỏ hàng nổi nhưng không click được"**: cartbar nằm trong container `pointer-events-none` mà thiếu `pointer-events-auto` → click bị nuốt. Đã thêm + click khi đang ở tab khác giờ **quay về tab POS** rồi cuộn tới panel giỏ (trước đây scroll vô tác dụng vì panel đang ẩn)
+
+#### Verified (Playwright)
+- Cartbar hiện ở POS + giữ trạng thái khi rời tab (nhắc giỏ chờ) + click ở tab khác quay về POS + scroll đúng panel giỏ (top=0) + clear giỏ → ẩn bar
+
 ### Phase 6 — 17/12/2026: So sánh kỳ trước + Ngân sách theo danh mục (CẢI TIẾN 3 nốt)
 
 #### Added — So sánh kỳ trước (6.1)
