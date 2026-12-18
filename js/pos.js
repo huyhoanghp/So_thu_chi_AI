@@ -186,13 +186,16 @@ window.renderCart = function() {
     cartItemsList.innerHTML = '';
     const calc = window.calculateCart();
 
-    // Mini bar giỏ hàng trên mobile (3f + 6d) — hiện khi có món, ở MỌI tab (nhắc giỏ chờ;
-    // click ở tab khác tự quay về POS). Cartbar nằm ngoài fab-container nên không bị switchTab ẩn.
+    // Mini bar giỏ hàng trên mobile (3f + 6d/6f) — hiện khi có món, ở MỌI tab (nhắc giỏ chờ;
+    // click ở tab khác tự quay về POS). Nằm ngoài fab-container; z-index dưới FAB nên không
+    // chặn nút "+". Khi không ở tab POS: thu hẹp phải chừa chỗ cho FAB (pos-cartbar-narrow).
     const cartbar = document.getElementById('pos-cartbar');
     if (cartbar) {
         if (calc.items.length > 0) {
             document.getElementById('pos-cartbar-count').textContent = `${calc.items.reduce((s, i) => s + i.quantity, 0)} món`;
             document.getElementById('pos-cartbar-total').textContent = window.formatCurrency(calc.total);
+            const inPos = document.getElementById('content-pos') && !document.getElementById('content-pos').classList.contains('hidden');
+            cartbar.classList.toggle('pos-cartbar-narrow', !inPos);
             cartbar.classList.remove('hidden');
         } else {
             cartbar.classList.add('hidden');

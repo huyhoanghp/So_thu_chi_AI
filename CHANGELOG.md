@@ -4,7 +4,20 @@
 
 ---
 
-## [Unreleased] — V8.1.4 (phase6e-fast-checkout)
+## [Unreleased] — V8.1.5 (phase6f-fab-cartbar-balance)
+
+### Phase 6f — 17/12/2026: Cân bằng tổng thể FAB ↔ cartbar (fix nút "+" không bấm được)
+
+#### Fixed — ND báo nút "+" màn hình chính không hoạt động
+- **Nguyên nhân**: cartbar (z-45, full-width) đè lên FAB "+" (z-40) khi giỏ còn món ở Tổng quan/Kế hoạch/Giao dịch → bấm "+" hit cartbar
+- **Cân bằng z-index tổng thể**: cartbar 45 → **30** (dưới FAB 40, dưới bottom-nav 40, trên nội dung); map z-index hiện rõ: nội dung < cartbar 30 < sidebar-backdrop 30 < FAB/nav/import-backdrop 40 < modals 50 < update-banner 70
+- **Cartbar thu hẹp phải (right 92px) khi không ở tab POS** → không lấn vùng FAB; ở POS giữ full-width
+- **Menu FAB mở → cartbar ẩn tạm** (không che nút hành động); đóng menu → khôi phục
+
+#### Verified (Playwright hit-test + 10 kịch bản)
+- Nút "+" nhận touch khi giỏ có món (hit-test trung tâm trúng FAB) ✓; 4 nút hành động mở đúng modal (Thêm nhanh/Giao dịch/AI/Kế hoạch) ✓; menu mở cartbar ẩn, đóng khôi phục ✓; bar vùng trái nhận touch ✓; POS full-width + không che nút Thanh toán ✓; fit 360px 0 overflow ✓; checkout retry mock pass ✓
+
+### V8.1.4 (phase6e-fast-checkout)
 
 ### Phase 6e — 17/12/2026: Bán nhiều sản phẩm không còn lỗi "mạng chập chờn"
 

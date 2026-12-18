@@ -119,6 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fabToggle = () => {
         if (fabActions && fabToggleBtn && fabBackdrop) {
+            const opening = fabActions.classList.contains('invisible');
             fabActions.classList.toggle('opacity-0');
             fabActions.classList.toggle('-translate-y-4');
             fabActions.classList.toggle('invisible');
@@ -126,6 +127,12 @@ document.addEventListener('DOMContentLoaded', () => {
             fabToggleBtn.classList.toggle('opacity-10');
             fabToggleBtn.classList.toggle('pointer-events-none');
             fabBackdrop.classList.toggle('hidden');
+            // Mở menu FAB → ẩn cartbar tạm (không che các nút hành động); đóng → khôi phục
+            const cartbar = document.getElementById('pos-cartbar');
+            if (cartbar) {
+                if (opening) cartbar.classList.add('hidden');
+                else if (typeof window.renderCart === 'function') window.renderCart();
+            }
         }
     };
     fabToggleBtn?.addEventListener('click', fabToggle);

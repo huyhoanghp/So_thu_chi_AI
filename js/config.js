@@ -41,8 +41,8 @@ window.formatCurrency = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency
 // --- Phiên bản ứng dụng (hiển thị trong Cài đặt → Về ứng dụng; đồng bộ với sw.js CACHE_NAME + orchestrator index.html)
 // Quy ước (yêu cầu ND): MỌI lần deploy có thay đổi phải bump BOTH:
 //   APP_VERSION = V8.1.<n> (n tăng 1 mỗi deploy)  +  APP_BUILD = nhãn đợt sửa
-window.APP_VERSION = 'V8.1.4';
-window.APP_BUILD = 'phase6e-fast-checkout';
+window.APP_VERSION = 'V8.1.5';
+window.APP_BUILD = 'phase6f-fab-cartbar-balance';
 
 // Escape HTML — BẮT BUỘC dùng cho mọi dữ liệu người dùng/AI chèn vào innerHTML (chống XSS)
 window.esc = (val) => String(val == null ? '' : val)

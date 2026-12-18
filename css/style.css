@@ -1,4 +1,4 @@
-/* --- NEW GLASSMORPHISM DESIGN SYSTEM & CUSTOM CONTROLS --- */
+﻿/* --- NEW GLASSMORPHISM DESIGN SYSTEM & CUSTOM CONTROLS --- */
 
 body {
     font-family: 'Inter', sans-serif;
@@ -790,7 +790,10 @@ label.ai-filled::after { content: ' \2728'; }
     left: 12px;
     right: 12px;
     min-height: 52px;
-    z-index: 45;
+    z-index: 30;
+}
+#pos-cartbar.pos-cartbar-narrow {
+    right: 92px;
 }
 #pos-cartbar .pointer-events-none { pointer-events: none; }
 
