@@ -6,6 +6,20 @@
 
 ## [Unreleased] — V8.1
 
+### Phase 6 — 17/12/2026: So sánh kỳ trước + Ngân sách theo danh mục (CẢI TIẾN 3 nốt)
+
+#### Added — So sánh kỳ trước (6.1)
+- Mỗi KPI Tổng quan có badge ▲/▼ % so với kỳ trước cùng độ dài (Hôm nay vs Hôm qua, 7 ngày vs 7 ngày trước, Tháng này vs Tháng trước)
+- Màu theo "tốt/xấu": thu/doanh thu/LN tăng = xanh; chi tăng = đỏ, giảm = xanh; ẩn khi ngang nhau; "✨ Kỳ đầu có số liệu" khi kỳ trước trống
+
+#### Added — Ngân sách chi theo danh mục (6.2)
+- Cài đặt → Danh mục: đặt hạn mức chi cho từng danh mục (lưu trên thiết bị)
+- Tổng quan: widget tiến độ ngân sách — % chi, thanh màu (xanh <70% / vàng 70–99% / đỏ ≥100% + "vượt!"), link "Đặt ngân sách" nhảy thẳng Cài đặt
+- Drill-down nhẹ: widget ngân sách tuỳ chọn theo kỳ đang xem
+
+#### Improved
+- `renderSettingsCategories` escape danh mục qua `esc()` (chống XSS qua tên danh mục)
+
 ### Phase 5 — 17/12/2026: Hoàn thiện + QA + Release
 
 #### Added

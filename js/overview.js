@@ -40,7 +40,101 @@
         if (dateEl) dateEl.textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: window.TZ_VN });
     }
 
-    function renderKPIs(txs) {
+    // Phase 6.1: kỳ trước cùng độ dài (so sánh KPI)
+    function filterByPrevRange(txs, range) {
+        const now = new Date();
+        const prev = new Date(now);
+        if (range === 'day') prev.setDate(now.getDate() - 1);
+        else if (range === 'week') prev.setDate(now.getDate() - 7);
+        else if (range === 'month') prev.setMonth(now.getMonth() - 1);
+        else return []; // 'all' — không so sánh
+        return txs.filter(t => {
+            const d = window.parseDate(t.createdAt || t.date);
+            if (isNaN(d.getTime())) return false;
+            if (range === 'day') return window.toDateInputVN(d) === window.toDateInputVN(prev);
+            if (range === 'week') {
+                const diff = (prev - d) / (1000 * 60 * 60 * 24);
+                return diff <= 7 && diff >= 0;
+            }
+            if (range === 'month') {
+                return d.getFullYear() === prev.getFullYear() && d.getMonth() === prev.getMonth();
+            }
+            return false;
+        });
+    }
+
+    // Trả về text + class cho badge so sánh. isGoodHigher: true nếu tăng là tốt (thu/doanh thu/LN), false nếu tăng là xấu (chi)
+    function deltaBadge(cur, prev, isGoodHigher) {
+        const el = document.createElement('div');
+        if (prev === 0 && cur === 0) return null;
+        let text, good;
+        if (prev === 0) {
+            text = '✨ Kỳ đầu có số liệu';
+            good = isGoodHigher;
+        } else {
+            const pct = ((cur - prev) / prev) * 100;
+            if (Math.abs(pct) < 0.05) return null; // ngang nhau — ẩn badge
+            const arrow = pct > 0 ? '▲' : '▼';
+            const pctStr = Math.abs(Math.round(pct * 10) / 10) + '%';
+            text = `${arrow} ${pctStr} so với kỳ trước`;
+            good = isGoodHigher ? pct > 0 : pct < 0;
+        }
+        el.textContent = text;
+        el.className = good
+            ? 'text-[10px] font-bold mt-1 text-emerald-600 dark:text-emerald-400'
+            : 'text-[10px] font-bold mt-1 text-rose-600 dark:text-rose-400';
+        return el;
+    }
+
+    // Phase 6.2: Ngân sách chi theo danh mục (localStorage 'category_budgets')
+    const getBudgets = () => {
+        try { return JSON.parse(localStorage.getItem('category_budgets')) || {}; } catch { return {}; }
+    };
+    window.getCategoryBudgets = getBudgets;
+
+    function renderBudgets(txs, range) {
+        const section = document.getElementById('overview-budgets');
+        const list = document.getElementById('overview-budget-list');
+        if (!section || !list) return;
+        const budgets = getBudgets();
+        const entries = Object.entries(budgets).filter(([, v]) => Number(v) > 0);
+        if (entries.length === 0) { section.classList.add('hidden'); list.innerHTML = ''; return; }
+        section.classList.remove('hidden');
+
+        // Chi theo danh mục trong kỳ hiện tại
+        const spentByCat = {};
+        txs.forEach(t => {
+            if (t.type !== 'expense') return;
+            const cat = t.category || 'Khác';
+            spentByCat[cat] = (spentByCat[cat] || 0) + Math.round(Number(t.amount) || 0);
+        });
+
+        const periodName = { day: 'hôm nay', week: '7 ngày qua', month: 'tháng này' }[range] || 'kỳ';
+        list.innerHTML = entries
+            .map(([cat, budget]) => {
+                const spent = spentByCat[cat] || 0;
+                const pct = budget > 0 ? Math.min(Math.round((spent / budget) * 100), 999) : 0;
+                const barColor = pct >= 100 ? 'bg-rose-500' : (pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500');
+                const textColor = pct >= 100 ? 'text-rose-600 dark:text-rose-400' : (pct >= 70 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400');
+                const overWarn = pct >= 100 ? ' — vượt!' : '';
+                return `<div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="font-semibold text-slate-700 dark:text-slate-200 truncate">${window.esc(cat)}</span>
+                        <span class="${textColor} font-bold shrink-0">${pct}%${overWarn}</span>
+                    </div>
+                    <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div class="h-full rounded-full ${barColor} transition-all duration-500" style="width:${Math.min(pct, 100)}%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                        <span>${window.formatCurrency(spent)} đã chi ${periodName}</span>
+                        <span>Ngân sách ${window.formatCurrency(budget)}</span>
+                    </div>
+                </div>`;
+            })
+            .join('');
+    }
+
+    function renderKPIs(txs, prevTxs, range) {
         const fin = window.computeFinancials(txs);
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = window.formatCurrency(v); };
         set('ov-income', fin.totalIncome);
@@ -50,6 +144,29 @@
         set('ov-gross', fin.grossProfit);
         const netEl = document.getElementById('ov-net');
         if (netEl) netEl.classList.toggle('text-rose-600', fin.netCashflow < 0);
+
+        // 6.1: badge so sánh kỳ trước
+        const finPrev = window.computeFinancials(prevTxs || []);
+        const deltas = [
+            ['ov-income-delta', fin.totalIncome, finPrev.totalIncome, true],
+            ['ov-expense-delta', fin.totalExpense, finPrev.totalExpense, false],
+            ['ov-net-delta', fin.netCashflow, finPrev.netCashflow, true],
+            ['ov-sales-delta', fin.salesRevenue, finPrev.salesRevenue, true],
+            ['ov-gross-delta', fin.grossProfit, finPrev.grossProfit, true]
+        ];
+        deltas.forEach(([id, cur, prev, goodHigher]) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (range === 'all') { el.classList.add('hidden'); el.textContent = ''; return; }
+            const badge = deltaBadge(cur, prev, goodHigher);
+            if (badge) {
+                el.textContent = badge.textContent;
+                el.className = badge.className;
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        });
     }
 
     function renderTrendChart(isDark) {
@@ -221,7 +338,9 @@
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         const txs = filterByRange(window.transactions || [], range);
-        renderKPIs(txs);
+        const prevTxs = filterByPrevRange(window.transactions || [], range);
+        renderKPIs(txs, prevTxs, range);
+        renderBudgets(txs, range);
 
         // Chart chỉ vẽ lại khi dữ liệu thực sự đổi (hiệu năng 3f)
         const sig = `${range}:${txs.length}:${(txs[0]?.id || '')}:${(txs[txs.length - 1]?.id || '')}:${document.documentElement.classList.contains('dark')}`;
@@ -235,6 +354,18 @@
         renderRecentTx();
         renderStockAlerts();
     };
+
+    // Link "Đặt ngân sách" → mở tab Cài đặt, cuộn tới phần ngân sách
+    document.getElementById('ov-budget-edit-link')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (typeof window.switchTab === 'function') window.switchTab('settings');
+        requestAnimationFrame(() => {
+            const section = document.getElementById('budget-settings-section');
+            section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            section?.classList.add('ring-2', 'ring-brand-500/40');
+            setTimeout(() => section?.classList.remove('ring-2', 'ring-brand-500/40'), 2500);
+        });
+    });
 
     // ================= QUICK ADD 1 CHẠM (3.5) =================
     let isQuickAddSaving = false;

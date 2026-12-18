@@ -31,8 +31,8 @@ window.renderSettingsCategories = function() {
             const div = document.createElement('div');
             div.className = 'flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700/60 text-sm';
             div.innerHTML = `
-                <span class="font-medium">${cat}</span>
-                <button class="text-rose-500 hover:text-rose-700 hover:bg-rose-500/10 px-2 py-0.5 rounded-lg transition font-bold" data-category="${cat}" data-type="income">✕</button>
+                <span class="font-medium">${window.esc(cat)}</span>
+                <button class="text-rose-500 hover:text-rose-700 hover:bg-rose-500/10 px-2 py-0.5 rounded-lg transition font-bold" data-category="${window.esc(cat)}" data-type="income">✕</button>
             `;
             settingsIncomeCategories.appendChild(div);
         });
@@ -44,8 +44,8 @@ window.renderSettingsCategories = function() {
             const div = document.createElement('div');
             div.className = 'flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700/60 text-sm';
             div.innerHTML = `
-                <span class="font-medium">${cat}</span>
-                <button class="text-rose-500 hover:text-rose-700 hover:bg-rose-500/10 px-2 py-0.5 rounded-lg transition font-bold" data-category="${cat}" data-type="expense">✕</button>
+                <span class="font-medium">${window.esc(cat)}</span>
+                <button class="text-rose-500 hover:text-rose-700 hover:bg-rose-500/10 px-2 py-0.5 rounded-lg transition font-bold" data-category="${window.esc(cat)}" data-type="expense">✕</button>
             `;
             settingsExpenseCategories.appendChild(div);
         });
@@ -57,6 +57,36 @@ window.renderSettingsCategories = function() {
     });
     settingsExpenseCategories?.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('click', (e) => window.removeCategory('expense', e.currentTarget.dataset.category));
+    });
+
+    // Ngân sách chi theo danh mục (Phase 6.2)
+    window.renderBudgetSettings();
+};
+
+// Ngân sách theo danh mục: localStorage 'category_budgets' (per-device, không phải secret)
+window.renderBudgetSettings = function () {
+    const container = document.getElementById('budget-settings-list');
+    if (!container) return;
+    let budgets = {};
+    try { budgets = JSON.parse(localStorage.getItem('category_budgets')) || {}; } catch { budgets = {}; }
+    container.innerHTML = (window.categories.expense || []).map(cat => {
+        const val = budgets[cat] || '';
+        return `<div class="flex items-center gap-2">
+            <span class="text-sm font-medium flex-1 truncate">${window.esc(cat)}</span>
+            <input type="number" min="0" step="1000" inputmode="numeric" data-budget-cat="${window.esc(cat)}" value="${val}" placeholder="0 ₫"
+                class="budget-input w-28 sm:w-36 px-3 py-1.5 border border-gray-200 dark:border-slate-700 dark:bg-slate-900 dark:text-white rounded-xl text-sm text-right focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>`;
+    }).join('');
+    container.querySelectorAll('.budget-input').forEach(input => {
+        input.addEventListener('change', () => {
+            const cat = input.dataset.budgetCat;
+            let budgets = {};
+            try { budgets = JSON.parse(localStorage.getItem('category_budgets')) || {}; } catch { budgets = {}; }
+            const v = Math.max(0, Math.round(Number(input.value) || 0));
+            if (v > 0) budgets[cat] = v; else delete budgets[cat];
+            localStorage.setItem('category_budgets', JSON.stringify(budgets));
+            if (typeof window.renderOverview === 'function') window.renderOverview();
+        });
     });
 };
 
