@@ -137,8 +137,8 @@ window.scheduleRenderAll = function() {
         window.renderAll();
     }, 120);
 };
-
-window.renderAll = function() {    const searchPlanInput = document.getElementById('search-plan');
+window.renderAll = function() {
+    const searchPlanInput = document.getElementById('search-plan');
     const searchHistoryInput = document.getElementById('search-history');
     const searchProductsInput = document.getElementById('search-products');
 
@@ -148,10 +148,16 @@ window.renderAll = function() {    const searchPlanInput = document.getElementBy
         return data.filter(item => Object.values(item).some(value => String(value).toLowerCase().includes(term)));
     };
 
-    const searchedPlans = filterData(window.plans, searchPlanInput?.value || '');
-    const filteredHistoryTransactions = window.getFilteredHistoryData ? window.getFilteredHistoryData() : window.transactions;
-    const searchedTransactions = filterData(filteredHistoryTransactions, searchHistoryInput?.value || '');
-    const searchedProducts = filterData(window.products, searchProductsInput?.value || '');
+    // Phase 9c: chỉ filter list của tab ĐANG MỞ (trước đây mỗi keystroke filter cả
+    // 3 list ~800 item dù chỉ hiển thị 1) — list tab khác sẽ filter khi switchTab vào
+    const activeTab = ['overview', 'pos', 'plan', 'products', 'history', 'promotions', 'dashboard', 'settings']
+        .find(t => { const el = document.getElementById('content-' + t); return el && !el.classList.contains('hidden'); });
+    const isActive = t => activeTab === t;
+
+    const searchedPlans = isActive('plan') ? filterData(window.plans, searchPlanInput?.value || '') : window.plans;
+    const filteredHistoryTransactions = isActive('history') ? (window.getFilteredHistoryData ? window.getFilteredHistoryData() : window.transactions) : window.transactions;
+    const searchedTransactions = isActive('history') ? filterData(filteredHistoryTransactions, searchHistoryInput?.value || '') : filteredHistoryTransactions;
+    const searchedProducts = isActive('products') ? filterData(window.products, searchProductsInput?.value || '') : window.products;
 
     // Overview numbers — dùng Finance Engine (nguồn sự thật duy nhất)
     const { currentPeriodData } = window.getReportData();
@@ -175,10 +181,7 @@ window.renderAll = function() {    const searchPlanInput = document.getElementBy
     if (marginValueEl) marginValueEl.textContent = `${fin.margin.toFixed(1)}%`;
     if (exportXlsxBtn) exportXlsxBtn.disabled = searchedTransactions.length === 0;
 
-    // Hiệu năng (3f): chỉ re-render tab ĐANG MỞ — tab ẩn sẽ render khi switchTab vào
-    const activeTab = ['overview', 'pos', 'plan', 'products', 'history', 'promotions', 'dashboard', 'settings']
-        .find(t => { const el = document.getElementById('content-' + t); return el && !el.classList.contains('hidden'); });
-
+    // Hiệu năng (3f + 9c): chỉ re-render tab ĐANG MỞ — activeTab đã tính ở đầu hàm
     if (activeTab === 'history') window.renderTransactionList(searchedTransactions);
     if (activeTab === 'plan') window.renderPlanList(searchedPlans);
     if (activeTab === 'products') window.renderProductList(searchedProducts);
@@ -348,6 +351,66 @@ window.initSettingsTabs = function() {
     const firstBtn = tabBtns[0];
     if (firstBtn) firstBtn.click();
 };
+
+// Phase 9c — Back button Android đóng modal thay vì thoát app (trải nghiệm mobile).
+// Modal Stack: mỗi modal mở → pushState; bấm Back → popstate → đóng modal mở trên cùng;
+// đóng modal bằng nút/Save → tự history.back() để dọn state, không dư entry.
+(function () {
+    const CLOSE_FNS = {
+        'form-modal': 'closeFormModal',
+        'product-modal': 'closeProductModal',
+        'quick-add-modal': 'closeQuickAddModal',
+        'ai-entry-modal': 'closeAiEntryModal',
+        'promotion-modal': 'closePromotionModal',
+        'complete-plan-modal': 'closeCompletePlanModal',
+        'receipt-modal': 'closeReceiptModal',
+        'quick-add-pos-modal': 'closeQuickAddPOSModal',
+        'confirmation-modal': null, // fallback tự đóng bên dưới
+        'import-mode-modal': null  // backup.js đóng qua biến cục bộ — fallback tự đóng
+    };
+    const ALL_MODALS = Object.keys(CLOSE_FNS);
+    const isOpen = id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
+    const topOpenModal = () => ALL_MODALS.filter(isOpen).pop();
+
+    let guard = false; // phân biệt đóng do popstate với đóng do người dùng/nút
+
+    const closeModal = id => {
+        const fn = CLOSE_FNS[id];
+        if (fn && typeof window[fn] === 'function') { window[fn](); return; }
+        // fallback: tự ẩn + reset transition classes
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('opacity-0');
+        setTimeout(() => el.classList.add('hidden'), 250);
+        el.querySelectorAll('.transform').forEach(x => x.classList.add('scale-95', 'opacity-0'));
+    };
+
+    window.addEventListener('popstate', (e) => {
+        guard = true;
+        try {
+            const open = topOpenModal();
+            if (open) closeModal(open);
+        } finally {
+            setTimeout(() => { guard = false; }, 80);
+        }
+    });
+
+    const observer = new MutationObserver(() => {
+        if (guard) return;
+        const open = topOpenModal();
+        const stateId = history.state && history.state.backModal;
+        if (open && stateId !== open) {
+            history.pushState({ backModal: open }, '');
+        } else if (!open && stateId) {
+            history.back();
+        }
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+        ALL_MODALS.forEach(id => { const el = document.getElementById(id); if (el) observer.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+        const sheet = document.getElementById('more-menu-sheet');
+        if (sheet) observer.observe(sheet, { attributes: true, attributeFilter: ['class'] });
+    });
+})();
 
 document.addEventListener('DOMContentLoaded', () => {
     const loginScreen = document.getElementById('login-screen');

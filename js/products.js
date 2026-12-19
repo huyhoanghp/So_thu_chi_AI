@@ -166,7 +166,8 @@ window.handleProductFormSubmit = async function(e) {
         return window.showToast("Vui lòng nhập tên và giá bán hợp lệ.", "error"); 
     }
     
-    const saveProduct = async () => {
+    const saveBtnRef = e.target?.querySelector('button[type="submit"]');
+    const saveProduct = () => window.withSubmitLock(saveBtnRef, async () => {
         const editingId = editingProductIdInput.value;
         try {
             if (editingId) {
@@ -185,7 +186,7 @@ window.handleProductFormSubmit = async function(e) {
         } catch (err) { 
             window.showToast(`Lỗi: ${err.message}`, "error"); 
         }
-    };
+    });
 
     if (data.costPrice <= 0) {
         window.openConfirmationModal(

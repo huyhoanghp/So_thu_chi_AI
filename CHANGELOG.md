@@ -4,7 +4,30 @@
 
 ---
 
-## [Unreleased] — V8.2.1 (phase9b-intl-cache-blobs)
+## [Unreleased] — V8.2.2 (phase9c-deep-audit)
+
+### Phase 9c — 19/12/2026: Audit sâu toàn dự án — lỗi ẩn + thuật toán nâng cao + UX
+
+#### Lỗi ẩn phát hiện & đã sửa
+| # | Lỗi | Mức | Fix |
+|---|---|---|---|
+| 1 | `JSON.parse` categories không guard — localStorage hỏng = **màn hình trắng khi mở app** | Nghiêm trọng | Guard try/catch + validate cấu trúc + tự dọn key hỏng |
+| 2 | **Double-submit**: bấm Lưu 2 lần nhanh = 2 giao dịch/kế hoạch/sản phẩm trùng | Cao | `withSubmitLock()` khóa nút trong lúc ghi — áp 3 form |
+| 3 | XSS qua tên danh mục (option không esc) | Vừa | `esc()` mọi option |
+| 4 | `JSON.parse` kế hoạch hoàn thành không guard | Vừa | try/catch + validate plan.id |
+
+#### Thuật toán nâng cao
+- **Modal Back-Stack (history API)**: nút Back Android giờ **đóng modal** thay vì thoát app; stack tự dọn khi đóng bằng nút (MutationObserver + pushState/popstate, guard chống loop)
+- **Lazy filter**: mỗi keystroke trước đây lọc cả 3 list (~800 item) dù chỉ mở 1 tab — giờ chỉ lọc tab active
+- POS offline checkout: xác nhận `update()` fail trên sản phẩm đã xóa → không tạo rác kho (an toàn)
+
+#### Trải nghiệm ND
+- Back button chuẩn Android trong mọi modal (Thêm/Sửa/Xác nhận/Hóa đơn/Nhập liệu)
+
+#### Verified (Playwright)
+Corrupt localStorage không crash ✓; 2 bấm = 1 ghi ✓; Back đóng modal + dọn state ✓; option esc ✓; regression: checkout retry ✓, FAB 4 modal ✓, danh mục↔sản phẩm ✓, dark ✓ — 0 lỗi JS
+
+## V8.2.1 (phase9b-intl-cache-blobs)
 
 ### Phase 9b — 19/12/2026: Nguyên nhân ẩn của lag chuyển tab (CPU profile trúng đích)
 

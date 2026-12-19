@@ -427,6 +427,9 @@ window.handleFormSubmit = async function(e) {
         return window.showToast("Vui lòng chọn lý do xuất hàng miễn phí.", "error");
     }
     
+    // Phase 9c: chống double-submit — lấy nút Lưu để khóa trong lúc ghi
+    const saveBtnRef = e.target?.querySelector('button[type="submit"]');
+
     const executeSave = async () => {
         try {
             if (window.currentFormMode === 'addPlan') {
@@ -534,14 +537,14 @@ window.handleFormSubmit = async function(e) {
         if (product && data.quantity > product.stock) {
             window.openConfirmationModal(
                 `Số lượng bán (${data.quantity}) vượt quá tồn kho (${product.stock}). Bạn có chắc muốn tiếp tục?`,
-                executeSave,
+                () => window.withSubmitLock(saveBtnRef, executeSave),
                 "Tiếp tục"
             );
         } else {
-            await executeSave();
+            await window.withSubmitLock(saveBtnRef, executeSave);
         }
     } else {
-        await executeSave();
+        await window.withSubmitLock(saveBtnRef, executeSave);
     }
 };
 

@@ -8,7 +8,12 @@ window.updateCategoryOptions = function() {
     const selectedType = formModal.querySelector('input[name="type"]:checked').value;
     const currentCategory = categorySelect.value;
     
-    categorySelect.innerHTML = window.categories[selectedType].map(c => `<option value="${c}">${c}</option>`).join('');
+    // Phase 9c: esc() tên danh mục (user-controlled) chống XSS qua innerHTML
+    categorySelect.innerHTML = window.categories[selectedType].map(c => {
+        const esc = window.esc;
+        const val = typeof esc === 'function' ? esc(c) : c;
+        return `<option value="${val}">${val}</option>`;
+    }).join('');
     if (window.categories[selectedType].includes(currentCategory)) {
         categorySelect.value = currentCategory;
     }

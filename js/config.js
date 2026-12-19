@@ -29,8 +29,19 @@ window.currentFormMode = null;
 window.playIconSVG = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.377a1 1 0 011.09-.217zM14.5 12a4.5 4.5 0 000-8v8z"></path></svg>`;
 window.stopIconSVG = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><rect width="10" height="10" x="5" y="5" rx="1"></rect></svg>`;
 
-// Configurable Categories
-window.categories = JSON.parse(localStorage.getItem('user_categories')) || {
+// Configurable Categories — Phase 9c: guard JSON.parse (localStorage hỏng/corrupt
+// không được phép làm trắng app lúc khởi động)
+let _userCategories = null;
+try { _userCategories = JSON.parse(localStorage.getItem('user_categories')); } catch (e) { _userCategories = null; }
+if (_userCategories && typeof _userCategories === 'object'
+    && Array.isArray(_userCategories.income) && Array.isArray(_userCategories.expense)
+    && _userCategories.income.every(c => typeof c === 'string') && _userCategories.expense.every(c => typeof c === 'string')) {
+    try { localStorage.setItem('user_categories', JSON.stringify(_userCategories)); } catch (e) {}
+} else {
+    if (_userCategories !== null) { try { localStorage.removeItem('user_categories'); } catch (e) {} }
+    _userCategories = null;
+}
+window.categories = _userCategories || {
     income: ['Bán hàng', 'Thu khác'],
     expense: ['Nhập hàng', 'Nguyên liệu chính', 'Nguyên liệu phụ', 'Vật tư', 'Chi phí vận hành', 'Chi phí khác']
 };
@@ -41,8 +52,8 @@ window.formatCurrency = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency
 // --- Phiên bản ứng dụng (hiển thị trong Cài đặt → Về ứng dụng; đồng bộ với sw.js CACHE_NAME + orchestrator index.html)
 // Quy ước (yêu cầu ND): MỌI lần deploy có thay đổi phải bump BOTH:
 //   APP_VERSION = V8.1.<n> (n tăng 1 mỗi deploy)  +  APP_BUILD = nhãn đợt sửa
-window.APP_VERSION = 'V8.2.1';
-window.APP_BUILD = 'phase9b-intl-cache-blobs';
+window.APP_VERSION = 'V8.2.2';
+window.APP_BUILD = 'phase9c-deep-audit';
 
 // Escape HTML — BẮT BUỘC dùng cho mọi dữ liệu người dùng/AI chèn vào innerHTML (chống XSS)
 window.esc = (val) => String(val == null ? '' : val)
@@ -87,6 +98,24 @@ const _fmtTimeVN = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '
 const _fmtDateDisplay = new Intl.DateTimeFormat('vi-VN');
 const _fmtGreetingDate = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: window.TZ_VN });
 window.formatGreetingDate = (d) => _fmtGreetingDate.format(d);
+
+// Phase 9c — chống double-submit: khóa nút Lưu trong suốt quá trình ghi Firestore.
+// Double-click/bấm loạn trên điện thoại trước đây tạo 2 giao dịch trùng nhau.
+window.withSubmitLock = async function (btn, fn) {
+    if (!btn) return fn();
+    if (btn.dataset.busy === '1') return; // đang lưu — bỏ qua lần bấm thứ 2
+    btn.dataset.busy = '1';
+    const prevDisabled = btn.disabled;
+    btn.disabled = true;
+    btn.classList.add('opacity-60', 'pointer-events-none');
+    try {
+        await fn();
+    } finally {
+        btn.dataset.busy = '';
+        btn.disabled = prevDisabled;
+        btn.classList.remove('opacity-60', 'pointer-events-none');
+    }
+};
 window._dateKeyCache = new Map();
 const DATE_KEY_CACHE_MAX = 8000;
 

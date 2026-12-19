@@ -79,7 +79,13 @@ window.handleCompletePlanSubmit = async function(e) {
     const completePlanIdInput = document.getElementById('complete-plan-id');
     const completePlanAmountInput = document.getElementById('complete-plan-amount');
 
-    const plan = JSON.parse(completePlanIdInput.value);
+    // Phase 9c: guard parse + chống double-submit
+    const saveBtnRef = e.target?.querySelector('button[type="submit"]');
+    let plan;
+    try { plan = JSON.parse(completePlanIdInput.value); } catch (err) { return window.showToast("Dữ liệu kế hoạch không hợp lệ.", "error"); }
+    if (!plan || !plan.id) return window.showToast("Dữ liệu kế hoạch không hợp lệ.", "error");
+
+    await window.withSubmitLock(saveBtnRef, async () => {
     const actualAmount = +completePlanAmountInput.value;
     if (actualAmount <= 0 && plan.type !== 'expense') return window.showToast("Vui lòng nhập số tiền thực tế hợp lệ.", "error");
     
@@ -117,6 +123,7 @@ window.handleCompletePlanSubmit = async function(e) {
     } catch (err) { 
         window.showToast(`Lỗi: ${err.message}`, "error"); 
     }
+    });
 };
 
 window.deletePlan = function(id, description) {
