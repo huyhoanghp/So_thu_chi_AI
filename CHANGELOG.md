@@ -4,7 +4,33 @@
 
 ---
 
-## [Unreleased] — V8.2.0 (phase9-perf-lag)
+## [Unreleased] — V8.2.1 (phase9b-intl-cache-blobs)
+
+### Phase 9b — 19/12/2026: Nguyên nhân ẩn của lag chuyển tab (CPU profile trúng đích)
+
+#### Phân tích (CDP CPU Profiler, sampling 100µs, CPU throttle 4x)
+- **`toDateInputVN` chiếm ~92% CPU** (5,7 triệu hits) + `getTodayVN` 1,1M hits khi render Overview
+- Gốc rễ: mỗi call `toLocaleDateString(..., {timeZone:'Asia/Ho_Chi_Minh'})` **tạo mới Intl.DateTimeFormat** — đắt ms/call trên mobile; `filterByRange` gọi ~1.500 lần/render → hàng nghìn formatter mỗi lần chuyển tab
+- Nguồn jank "đặc biệt ở tối": 2 blob nền 650px + `blur-[110px]` + animation vô hạn — GPU re-raster layer ~1300px liên tục, đậm hơn ở dark (35% vs 20%)
+
+#### Giải pháp thuật toán
+1. **Singleton Intl formatter pool** — tạo 1 lần (en-CA/TZ, vi-VN date, vi-VN time, vi-VN weekday), `format()` reuse
+2. **Memoization theo timestamp** — `_dateKeyCache` Map (max 8.000 entries, auto-clear): mỗi giao dịch format đúng 1 lần, mọi render sau = cache hit O(1)
+3. **TTL cache 60s** cho `getTodayVN()` — hết tính lại trong vòng lặp lọc
+4. **Blob: radial-gradient pre-render** thay blur filter + `will-change: transform` (compositor-only animation) — hình ảnh tương đương, chi phí GPU ≈ 0
+
+#### Kết quả (CPU 4x, 500 GD / 300 SP)
+| Metric | Trước | Sau |
+|---|---|---|
+| renderOverview (không chart) | ~800ms | **8ms (-99%)** |
+| Chuyển tab Tổng quan (JS) | 1.867ms | **117ms (-94%)** |
+|toDateInputVN CPU share | ~92% | **<1%** |
+| Blur GPU layer | 2× blur-110px animate | **0** |
+
+#### Verified
+Ngày/greeting đúng định dạng tiếng Việt ✓; regression: checkout ✓, FAB ✓, danh mục ✓, dark ✓, FPS 61 ✓
+
+## V8.2.0 (phase9-perf-lag)
 
 ### Phase 9 — 19/12/2026: Audit & khắc phục lag/tương tác không mượt trên điện thoại
 

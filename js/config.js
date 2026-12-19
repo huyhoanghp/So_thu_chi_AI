@@ -41,8 +41,8 @@ window.formatCurrency = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency
 // --- Phiên bản ứng dụng (hiển thị trong Cài đặt → Về ứng dụng; đồng bộ với sw.js CACHE_NAME + orchestrator index.html)
 // Quy ước (yêu cầu ND): MỌI lần deploy có thay đổi phải bump BOTH:
 //   APP_VERSION = V8.1.<n> (n tăng 1 mỗi deploy)  +  APP_BUILD = nhãn đợt sửa
-window.APP_VERSION = 'V8.2.0';
-window.APP_BUILD = 'phase9-perf-lag';
+window.APP_VERSION = 'V8.2.1';
+window.APP_BUILD = 'phase9b-intl-cache-blobs';
 
 // Escape HTML — BẮT BUỘC dùng cho mọi dữ liệu người dùng/AI chèn vào innerHTML (chống XSS)
 window.esc = (val) => String(val == null ? '' : val)
@@ -74,14 +74,41 @@ window.upsertChart = function (existing, ctx, config) {
     return new window.Chart(ctx, config);
 };
 
-// --- Timezone helpers (mặc định Asia/Ho_Chi_Minh, tránh lệch ngày lúc nửa đêm do UTC) ---window.TZ_VN = 'Asia/Ho_Chi_Minh';
+// --- Timezone helpers (mặc định Asia/Ho_Chi_Minh, tránh lệch ngày lúc nửa đêm do UTC) ---
+// Phase 9b — tối ưu nóng: mỗi lần gọi toLocaleDateString với timeZone tạo MỚI một
+// Intl.DateTimeFormat (rất đắt trên điện thoại — profile cho thấy toDateInputVN chiếm
+// >90% CPU khi render Overview với 500 giao dịch). Giải pháp:
+//   1. Singleton formatter (tạo 1 lần, dùng lại format() — rẻ gấp 50-100 lần)
+//   2. Memoize kết quả theo timestamp ms (Map) — cache hit ở mọi lần render sau
+//   3. getTodayVN() cache TTL 60s (tránh tính lại trong vòng lặp lọc)
+window.TZ_VN = 'Asia/Ho_Chi_Minh';
+const _fmtDateVN = new Intl.DateTimeFormat('en-CA', { timeZone: window.TZ_VN }); // YYYY-MM-DD
+const _fmtTimeVN = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const _fmtDateDisplay = new Intl.DateTimeFormat('vi-VN');
+const _fmtGreetingDate = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: window.TZ_VN });
+window.formatGreetingDate = (d) => _fmtGreetingDate.format(d);
+window._dateKeyCache = new Map();
+const DATE_KEY_CACHE_MAX = 8000;
+
 window.getTodayVN = function() {
-    return new Date().toLocaleDateString('en-CA', { timeZone: window.TZ_VN });
+    const now = Date.now();
+    if (!window._todayCache || now - (window._todayCacheT0 || 0) > 60000) {
+        window._todayCache = _fmtDateVN.format(new Date());
+        window._todayCacheT0 = now;
+    }
+    return window._todayCache;
 };
 window.toDateInputVN = function(d) {
     const date = (d instanceof Date) ? d : window.parseDate(d);
     if (isNaN(date.getTime())) return '';
-    return date.toLocaleDateString('en-CA', { timeZone: window.TZ_VN });
+    const key = date.getTime();
+    let s = window._dateKeyCache.get(key);
+    if (s === undefined) {
+        s = _fmtDateVN.format(date);
+        if (window._dateKeyCache.size > DATE_KEY_CACHE_MAX) window._dateKeyCache.clear();
+        window._dateKeyCache.set(key, s);
+    }
+    return s;
 };
 
 // --- Finance Engine: nguồn sự thật duy nhất cho các chỉ số tiền ---
@@ -149,9 +176,14 @@ window.formatDisplayDateTime = (createdAt, date) => {
     if (!timestamp) return 'Không có ngày';
     const d = window.parseDate(timestamp);
     if (isNaN(d.getTime())) return 'Không có ngày';
-    const dateStr = d.toLocaleDateString('vi-VN');
-    const timeStr = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    return `${dateStr} ${timeStr}`;
+    const key = d.getTime();
+    let s = window._dateKeyCache.get('dt' + key);
+    if (s === undefined) {
+        s = `${_fmtDateDisplay.format(d)} ${_fmtTimeVN.format(d)}`;
+        if (window._dateKeyCache.size > DATE_KEY_CACHE_MAX) window._dateKeyCache.clear();
+        window._dateKeyCache.set('dt' + key, s);
+    }
+    return s;
 };
 
 window.showToast = (message, type = "success") => {

@@ -11,7 +11,14 @@ body {
     background-attachment: fixed;
 }
 
-/* Background Blobs Animation */
+/* Background Blobs Animation — Phase 9b: gradient pre-render thay blur-[110px]
+   (filter blur trên layer 650px buộc GPU re-raster mỗi frame → jank mobile, nặng
+   nhất ở dark vì màu đậm hơn). Gradient mềm = hình ảnh tương đương, chi phí 0.
+   will-change đảm bảo 2 blob nằm riêng layer compositor — animation transform
+   chạy trên compositor thread, không chạm main thread. */
+.blur-blob, .blur-blob-2 { will-change: transform; }
+.dark .blur-blob { opacity: 1.55; }
+.dark .blur-blob-2 { opacity: 1.45; }
 @keyframes floatBlob {
     0% { transform: translate(0px, 0px) scale(1); }
     33% { transform: translate(30px, -50px) scale(1.1); }

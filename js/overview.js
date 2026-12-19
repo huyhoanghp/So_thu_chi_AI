@@ -37,7 +37,7 @@
         const name = (document.getElementById('user-name')?.textContent || '').trim();
         el.textContent = `Chào ${part}${name ? ', ' + name : ''}!`;
         const dateEl = document.getElementById('overview-date');
-        if (dateEl) dateEl.textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: window.TZ_VN });
+        if (dateEl) dateEl.textContent = window.formatGreetingDate(new Date());
     }
 
     // Phase 6.1: kỳ trước cùng độ dài (so sánh KPI)
